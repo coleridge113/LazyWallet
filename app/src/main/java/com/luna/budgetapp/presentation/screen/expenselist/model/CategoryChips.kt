@@ -1,12 +1,11 @@
 package com.luna.budgetapp.presentation.screen.expenselist.model
 
+import com.luna.budgetapp.common.Constants
 import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.domain.model.CategoryTotalProjection
 import com.luna.budgetapp.presentation.screen.expenselist.CategoryProfileState
 
 data class CategoryChip(val category: Category, val total: Long, val selected: Boolean)
-
-private const val ALL_PROFILE = "All"
 
 /** One chip per category with spend, then a zero chip for each selected category without spend. */
 fun buildCategoryChips(
@@ -14,7 +13,7 @@ fun buildCategoryChips(
     profile: CategoryProfileState
 ): List<CategoryChip> {
     fun isSelected(category: Category) =
-        profile.activeProfile != ALL_PROFILE && profile.selectedCategoryMap[category] == true
+        profile.activeProfile != Constants.ALL && profile.selectedCategoryMap[category] == true
 
     val withSpend = totals.filter { it.total > 0 }
         .map { CategoryChip(it.category, it.total, isSelected(it.category)) }
@@ -30,7 +29,7 @@ fun buildCategoryChips(
  * Returns null when nothing would be left selected (caller switches back to "All").
  */
 fun CategoryProfileState.toggle(category: Category): Map<Category, Boolean>? {
-    val map = if (activeProfile == ALL_PROFILE) {
+    val map = if (activeProfile == Constants.ALL) {
         Category.entries.associateWith { it == category }
     } else {
         Category.entries.associateWith {

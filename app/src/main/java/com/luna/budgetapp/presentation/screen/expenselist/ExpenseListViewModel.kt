@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import com.luna.budgetapp.common.Constants.ALL
 import com.luna.budgetapp.common.Constants.CUSTOM
 import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.domain.model.CategoryFilter
@@ -40,6 +41,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -240,8 +243,7 @@ class ExpenseListViewModel(
 
     private fun applyCategoryFilters(profileName: String, filters: Map<Category, Boolean>) {
         viewModelScope.launch {
-            if (profileName == CUSTOM) saveCategoryProfileInternal(profileName, filters)
-            profileUseCases.setActiveCategoryProfile(profileName)
+            activateProfile(profileName, filters)
         }
         _categoryPreview.value = null
         dismissDialog()
@@ -254,16 +256,25 @@ class ExpenseListViewModel(
         }
     }
 
+    /** Shared write path for the filter dialog and the chips, so they cannot diverge. */
+    private suspend fun activateProfile(profileName: String, filters: Map<Category, Boolean>) {
+        if (profileName == CUSTOM) saveCategoryProfileInternal(profileName, filters)
+        profileUseCases.setActiveCategoryProfile(profileName)
+    }
+
+    /** Serializes chip taps so a quick second tap sees the first tap's write. */
+    private val chipToggleMutex = Mutex()
+
     private fun toggleCategoryChip(category: Category) {
         viewModelScope.launch {
-            // Cold read of the saved profile: the hot copy may have no subscriber.
-            val current = _categoryProfileFlow.first()
-            val newMap = current.toggle(category)
-            if (newMap != null) {
-                saveCategoryProfileInternal(CUSTOM, newMap)
-                profileUseCases.setActiveCategoryProfile(CUSTOM)
-            } else {
-                profileUseCases.setActiveCategoryProfile("All")
+            chipToggleMutex.withLock {
+                // Cold read of the saved profile: the hot copy may have no subscriber.
+                val newMap = _categoryProfileFlow.first().toggle(category)
+                if (newMap != null) {
+                    activateProfile(CUSTOM, newMap)
+                } else {
+                    profileUseCases.setActiveCategoryProfile(ALL)
+                }
             }
         }
     }

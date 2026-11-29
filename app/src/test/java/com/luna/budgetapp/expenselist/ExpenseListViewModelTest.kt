@@ -34,6 +34,7 @@ import com.luna.budgetapp.presentation.screen.expenselist.ExpenseListViewModel
 import com.luna.budgetapp.presentation.screen.expenselist.UiState
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -277,6 +278,23 @@ class ExpenseListViewModelTest {
         val state = viewModel.uiState.value as UiState.Success
         assertThat(state.categoryProfileState.activeProfile).isEqualTo("All")
         assertThat(state.categoryChips.none { it.selected }).isTrue()
+        val stored = fakeCategoryRepo.getProfile("Custom").first().filter { it.isActive }.map { it.category }
+        assertThat(stored).containsExactly(Category.FOOD)
+        job.cancel()
+    }
+
+    @Test
+    fun `quick successive chip taps accumulate`() = runTest {
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.BEVERAGE))
+        runCurrent()
+
+        val state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryProfileState.activeProfile).isEqualTo("Custom")
+        assertThat(state.categoryProfileState.selectedCategoryMap.filterValues { it }.keys)
+            .containsExactly(Category.FOOD, Category.BEVERAGE)
         job.cancel()
     }
 
