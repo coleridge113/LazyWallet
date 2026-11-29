@@ -66,7 +66,7 @@
         <item quantity="one">%d expense</item>
         <item quantity="other">%d expenses</item>
     </plurals>
-    <string name="search_clear">Clear search</string>
+    <string name="cd_category_profile">Category profile: %1$s</string>
     <string name="no_expenses_filtered_range">No expenses for the filtered range!</string>
     <string name="no_expenses_match_query">No expenses match \"%1$s\"</string>
     <string name="state_error_title">Something went wrong</string>
