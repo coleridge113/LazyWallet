@@ -4,6 +4,7 @@ What each session did, newest first.
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-11-30 | F16 | Pushed `feat/expenses-redesign`; PR #15 opened. Not device-tested, not merged. |
 | 2026-11-29 | F16 | Build finished on `feat/expenses-redesign` (5 tasks + final-review fix wave, 177 tests passing, assembleDebug OK). Not device-tested, not pushed. Parked Retry/paging gap as P37; nits as P38. |
 | 2026-11-29 | F16 | Spec approved (chips = shared saved filter; paged list with day headers). Plan written, 6 tasks. Branch `feat/expenses-redesign`. F17 added (Analysis redesign; two-layer filter decided). |
 | 2026-11-26 | F14 | PR #14 merged into master (`b828ea5`, includes the user's lint fix `f512c2f`). Moved to Features-done. |
