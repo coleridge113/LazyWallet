@@ -4,6 +4,7 @@ What each session did, newest first.
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-11-29 | F16 | Spec approved (chips = shared saved filter; paged list with day headers). Plan written, 6 tasks. Branch `feat/expenses-redesign`. F17 added (Analysis redesign; two-layer filter decided). |
 | 2026-11-26 | F14 | PR #14 merged into master (`b828ea5`, includes the user's lint fix `f512c2f`). Moved to Features-done. |
 | 2026-11-26 | F14 | Pushed `feat/budget-heat-grid` and opened PR #14 (https://github.com/coleridge113/LazyWallet/pull/14) with the device-check list. User confirmed the "Projected" figure (pace forecast vs budget total) is as intended. |
 | 2026-11-26 | F14 | Popover redone from a new mockup after the user found it buggy (`72ab451..d8a34fb`, 151 tests): tapping a day now expands the hero card (notched divider under the selected column, date + amount + collapse, running total / projected month); M3 tooltip and its tap workarounds removed; only the "₱X left" row opens the outlook sheet; cell TalkBack per mockup ("18 November, ₱1,150, selected"); stale selection at month rollover can't crash; hero card now scrolls with the budget list. Not pushed, not device-tested. |

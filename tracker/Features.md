@@ -11,7 +11,7 @@ Open features, one row each. Design lives in the linked spec, the build steps in
 | F07 | Adaptive layouts | Later | – | – | Only if tablets/landscape matter |
 | F09 | Guest to account upgrade (Cloud Sync page) | Idea | – | – | Brainstorm spec (direction agreed 2026-11-25) |
 | F11 | Write-failure feedback | Idea | – | – | Your call: snackbar vs dialog for failed saves/deletes (ties to P18/F05); then brainstorm |
-| F16 | UI rebuild: Expenses screen (grouped timeline + filter chips + filter dialog restyle) | Designing | [design](../docs/superpowers/specs/2026-11-29-expenses-redesign-design.md) | – | Your call: approve spec; then writing-plans |
+| F16 | UI rebuild: Expenses screen (grouped timeline + filter chips + filter dialog restyle) | Planned | [design](../docs/superpowers/specs/2026-11-29-expenses-redesign-design.md) | [plan](../docs/superpowers/plans/2026-11-29-expenses-redesign.md) | Your call: approve plan; then subagent-driven build on `feat/expenses-redesign` |
 | F17 | UI rebuild: Analysis screen (donut card + filtered day-grouped list + entry from Expenses) | Idea | – | – | Brainstorm after F16 (needs F16's shared category pieces) |
 
 New features get the next F ID. Seed notes are folded into the spec by brainstorming, then deleted here. Done rows move to Features-done.md.
