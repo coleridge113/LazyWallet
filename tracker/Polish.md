@@ -12,3 +12,5 @@ Cosmetic fixes. Sessions work on these only when the user asks. One sitting, no 
 | P34 | F14 sheet chart: "Budget ₱X" label can sit on the dotted pace line when projected > budget (fast overspend) | `budget/components/OutlookChart.kt` | Open | 2026-11-26, F14 final review | Cosmetic; only when overspending |
 | P35 | `getAllDailyTotals` groups all expense history on every emission; bound it to the current month (date-range params) | `ExpenseDao`, `ExpenseRepositoryImpl`, `ObserveAllDailyTotalsUseCase` | Open | 2026-11-26, F14 final review | Fine at personal scale; do before it slows down |
 | P36 | F14 small nits: notch drifts on screens < ~328dp wide; rectangular ripple on the hero amount row; redundant explicit semantics onClick on day cells; FQN Offset/Size, import order, hard-coded font sizes in budget components | `budget/components/*` | Open | 2026-11-26, F14 reviews | One sitting |
+
+
