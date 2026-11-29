@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.luna.budgetapp.R
 import com.luna.budgetapp.domain.model.Category
+import com.luna.budgetapp.presentation.model.color
 import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.presentation.screen.expensepreset.model.relativeTime
 import com.luna.budgetapp.presentation.screen.utils.getIconForCategory
@@ -149,7 +150,7 @@ private fun RecentRow(
     isFirst: Boolean,
     onRemove: () -> Unit
 ) {
-    val color = expense.category.tileColor()
+    val color = expense.category.color()
     val amount = expense.amount.toPeso()
     val time = expense.date.format(TimeFormatter)
     val label = if (isFirst) relativeTime(expense.date, now).label() else null

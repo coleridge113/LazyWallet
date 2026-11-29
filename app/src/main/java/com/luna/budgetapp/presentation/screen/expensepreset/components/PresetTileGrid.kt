@@ -63,6 +63,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import com.luna.budgetapp.R
 import com.luna.budgetapp.domain.model.Category
+import com.luna.budgetapp.presentation.model.color
 import com.luna.budgetapp.domain.model.ExpensePreset
 import com.luna.budgetapp.presentation.screen.utils.getIconForCategory
 import com.luna.budgetapp.presentation.screen.utils.toCurrency
@@ -180,7 +181,7 @@ fun PresetTile(
     onMoveEarlier: (() -> Unit)? = null,
     onMoveLater: (() -> Unit)? = null
 ) {
-    val color = preset.category.tileColor()
+    val color = preset.category.color()
     val amount = preset.amount.toCurrency()
     var menuOpen by remember { mutableStateOf(false) }
     val logDescription = stringResource(R.string.cd_log_preset, preset.type, amount)

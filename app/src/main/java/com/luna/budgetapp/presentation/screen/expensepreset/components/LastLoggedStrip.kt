@@ -34,16 +34,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.luna.budgetapp.R
 import com.luna.budgetapp.domain.model.Category
+import com.luna.budgetapp.presentation.model.color
 import com.luna.budgetapp.domain.model.Expense
-import com.luna.budgetapp.presentation.model.CategoryOptions
 import com.luna.budgetapp.presentation.screen.expensepreset.model.relativeTime
 import com.luna.budgetapp.presentation.screen.utils.getIconForCategory
 import com.luna.budgetapp.presentation.screen.utils.toPeso
 import com.luna.budgetapp.ui.theme.LazyWalletTheme
 import java.time.LocalDateTime
-
-internal fun Category.tileColor() =
-    CategoryOptions.entries.first { it.name == name }.chartColor
 
 @Composable
 fun LastLoggedStrip(
@@ -53,7 +50,7 @@ fun LastLoggedStrip(
     onUndo: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val color = expense.category.tileColor()
+    val color = expense.category.color()
     val amount = expense.amount.toPeso()
     val label = relativeTime(expense.date, now).label()
     val openDescription = stringResource(
