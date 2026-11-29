@@ -285,10 +285,12 @@ class ExpenseListViewModelTest {
 
     @Test
     fun `quick successive chip taps accumulate`() = runTest {
+        fakeCategoryRepo.saveDelayMs = 100
         val job = launch { viewModel.uiState.collect {} }
         runCurrent()
         viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
         viewModel.onEvent(Event.ToggleCategoryChip(Category.BEVERAGE))
+        advanceTimeBy(500)
         runCurrent()
 
         val state = viewModel.uiState.value as UiState.Success
