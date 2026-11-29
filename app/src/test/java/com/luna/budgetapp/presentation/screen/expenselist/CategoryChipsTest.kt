@@ -73,4 +73,24 @@ class CategoryChipsTest {
     fun `removing last chip returns null`() {
         assertThat(custom(Category.FOOD).toggle(Category.FOOD)).isNull()
     }
+
+    private val defaultProfileAllOn = CategoryProfileState(
+        selectedCategoryMap = Category.entries.associateWith { true },
+        activeProfile = "Default"
+    )
+
+    @Test
+    fun `profile Default with every category on selects no chip`() {
+        val chips = buildCategoryChips(totals, defaultProfileAllOn)
+        assertThat(chips).containsExactly(
+            CategoryChip(Category.FOOD, 1000L, false),
+            CategoryChip(Category.BEVERAGE, 500L, false),
+        ).inOrder()
+    }
+
+    @Test
+    fun `toggle with Default profile and every category on selects only that category`() {
+        val map = defaultProfileAllOn.toggle(Category.FOOD)!!
+        assertThat(map.filterValues { it }.keys).containsExactly(Category.FOOD)
+    }
 }

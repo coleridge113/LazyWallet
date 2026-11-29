@@ -12,8 +12,8 @@ fun buildCategoryChips(
     totals: List<CategoryTotalProjection>,
     profile: CategoryProfileState
 ): List<CategoryChip> {
-    fun isSelected(category: Category) =
-        profile.activeProfile != Constants.ALL && profile.selectedCategoryMap[category] == true
+    val unfiltered = profile.isUnfiltered()
+    fun isSelected(category: Category) = !unfiltered && profile.selectedCategoryMap[category] == true
 
     val withSpend = totals.filter { it.total > 0 }
         .map { CategoryChip(it.category, it.total, isSelected(it.category)) }
@@ -24,12 +24,16 @@ fun buildCategoryChips(
     return withSpend + missing
 }
 
+/** "All", or any profile (fresh-install "Default", a deleted one) with every category on, filters nothing. */
+private fun CategoryProfileState.isUnfiltered(): Boolean =
+    activeProfile == Constants.ALL || Category.entries.all { selectedCategoryMap[it] == true }
+
 /**
  * New category map after tapping [category]'s chip: under "All" only that category; otherwise a flip.
  * Returns null when nothing would be left selected (caller switches back to "All").
  */
 fun CategoryProfileState.toggle(category: Category): Map<Category, Boolean>? {
-    val map = if (activeProfile == Constants.ALL) {
+    val map = if (isUnfiltered()) {
         Category.entries.associateWith { it == category }
     } else {
         Category.entries.associateWith {

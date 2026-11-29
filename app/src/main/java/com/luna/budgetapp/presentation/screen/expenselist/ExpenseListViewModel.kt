@@ -33,6 +33,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
@@ -80,12 +81,12 @@ class ExpenseListViewModel(
 
     // Hot copy for the paging flow only; a failure is swallowed here (it must not crash viewModelScope)
     // and the screen shows the error through uiState instead.
-    private val _categoryProfileState = _categoryProfileFlow
+    private val _categoryProfileState: StateFlow<CategoryProfileState?> = _categoryProfileFlow
         .catch { e -> if (e is CancellationException) throw e }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = CategoryProfileState()
+            initialValue = null
         )
 
     /** One debounced query shared by paging, summary, day totals and chips so all numbers agree. */
@@ -196,13 +197,17 @@ class ExpenseListViewModel(
         }
     }
 
-    val expensesPagingFlow: Flow<PagingData<ExpenseListItem>> = combine(
-        _dateState,
-        _categoryProfileState,
-        _debouncedQuery
-    ) { dateState, categoryProfileState, query ->
-        Triple(dateState, categoryProfileState, query)
-    }
+    // Waits for the real profile (no all-categories first page) and restarts on Retry.
+    val expensesPagingFlow: Flow<PagingData<ExpenseListItem>> = _retryTrigger
+        .flatMapLatest {
+            combine(
+                _dateState,
+                _categoryProfileState.filterNotNull(),
+                _debouncedQuery
+            ) { dateState, categoryProfileState, query ->
+                Triple(dateState, categoryProfileState, query)
+            }
+        }
         .flatMapLatest { (dateState, categoryProfileState, query) ->
             val (start, end) = dateState.dateRange
             expenseUseCases.getPagingExpensesByDateRange(

@@ -1,5 +1,6 @@
 package com.luna.budgetapp.presentation.screen.expenselist.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,6 +50,10 @@ fun ExpensesTopBar(
     modifier: Modifier = Modifier
 ) {
     var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
+    BackHandler(enabled = searching) {
+        onQueryChange("")
+        searching = false
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()

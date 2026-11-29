@@ -208,7 +208,7 @@ class ExpenseRepositoryImpl(
         end: LocalDateTime,
         query: String
     ): Flow<ExpenseSummary> =
-        dao.getExpenseSummary(categories, start, end, query)
+        dao.getExpenseSummary(categories, start, end, query.toLikeQuery())
 
     override fun getDailyTotalsInRange(
         categories: List<String>,
@@ -216,7 +216,7 @@ class ExpenseRepositoryImpl(
         end: LocalDateTime,
         query: String
     ): Flow<List<DailyTotal>> =
-        dao.getDailyTotalsInRange(categories, start, end, query).map { rows ->
+        dao.getDailyTotalsInRange(categories, start, end, query.toLikeQuery()).map { rows ->
             rows.map { DailyTotal(LocalDate.parse(it.day), it.total) }
         }.flowOn(Dispatchers.IO)
 
@@ -225,7 +225,7 @@ class ExpenseRepositoryImpl(
         end: LocalDateTime,
         query: String
     ): Flow<List<CategoryTotalProjection>> =
-        dao.getCategoryTotalsMatching(start, end, query)
+        dao.getCategoryTotalsMatching(start, end, query.toLikeQuery())
 
     override suspend fun addExpense(expense: Expense) {
         val userId = auth.currentUser?.uid

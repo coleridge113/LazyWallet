@@ -7,6 +7,8 @@ import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import com.luna.budgetapp.MainDispatcherRule
 import com.luna.budgetapp.domain.model.Category
+import com.luna.budgetapp.domain.model.CategoryFilter
+import com.luna.budgetapp.domain.usecase.expense.GetPagingExpensesByDateRangeUseCase
 import com.luna.budgetapp.domain.model.DateFilter
 import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.domain.repository.FakeCategoryRepository
@@ -444,6 +446,54 @@ class ExpenseListViewModelTest {
         val job = launch { vm.uiState.collect {} }
         runCurrent()
         assertThat((vm.uiState.value as UiState.Success).dateState.dateFilter).isEqualTo(DateFilter.Monthly)
+        job.cancel()
+    }
+
+    @Test
+    fun `fresh install profile Default with all categories true shows no chip selected and first tap selects only that category`() = runTest {
+        seedRangeFixture()
+        fakeSettingsRepo.setActiveProfile("Default")
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        selectFixtureRange()
+        runCurrent()
+        var state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryChips.none { it.selected }).isTrue()
+
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
+
+        state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryProfileState.selectedCategoryMap.filterValues { it }.keys)
+            .containsExactly(Category.FOOD)
+        assertThat(state.expensesState.totalAmount).isEqualTo(44_000L)
+        job.cancel()
+    }
+
+    @Test
+    fun `paging uses the real profile categories on first load`() = runTest {
+        seedRangeFixture()
+        fakeCategoryRepo.saveProfile(
+            Category.entries.map { CategoryFilter(profileName = "Custom", category = it, isActive = it == Category.FOOD) }
+        )
+        fakeSettingsRepo.setActiveProfile("Custom")
+        val requested = mutableListOf<List<String>?>()
+        val pagingUseCase = mockk<GetPagingExpensesByDateRangeUseCase>()
+        io.mockk.every { pagingUseCase.invoke(any(), any(), any(), any()) } answers {
+            requested += firstArg<List<String>?>()
+            flowOf(androidx.paging.PagingData.empty())
+        }
+        val vm = ExpenseListViewModel(
+            SavedStateHandle(),
+            expenseUseCases.copy(getPagingExpensesByDateRange = pagingUseCase),
+            profileUseCases
+        )
+        val job = launch { vm.expensesPagingFlow.collect {} }
+        runCurrent()
+
+        // Never a page for the placeholder (empty/all-category) profile: only the real one.
+        assertThat(requested).isNotEmpty()
+        assertThat(requested.distinct()).containsExactly(listOf("FOOD"))
         job.cancel()
     }
 }
