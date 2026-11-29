@@ -16,7 +16,11 @@ import com.luna.budgetapp.domain.usecase.ExpenseUseCases
 import com.luna.budgetapp.domain.usecase.ProfileUseCases
 import com.luna.budgetapp.domain.utils.parseAmountExpression
 import com.luna.budgetapp.domain.utils.toCategoryMap
-import com.luna.budgetapp.presentation.model.ChartData
+import com.luna.budgetapp.presentation.screen.expenselist.model.CategoryChip
+import com.luna.budgetapp.presentation.screen.expenselist.model.ExpenseListItem
+import com.luna.budgetapp.presentation.screen.expenselist.model.buildCategoryChips
+import com.luna.budgetapp.presentation.screen.expenselist.model.toggle
+import com.luna.budgetapp.presentation.screen.expenselist.model.withDayHeaders
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -29,11 +33,14 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 private const val KEY_SEARCH_QUERY = "search_query"
@@ -78,49 +85,49 @@ class ExpenseListViewModel(
             initialValue = CategoryProfileState()
         )
 
-    private val _expensesState: Flow<ExpensesState> = combine(
+    /** One debounced query shared by paging, summary, day totals and chips so all numbers agree. */
+    private val _debouncedQuery: Flow<String> = flow {
+        // Emit the current query at once so the first load is not held back by the debounce.
+        emit(_searchQuery.value)
+        emitAll(_searchQuery.debounce(300))
+    }.distinctUntilChanged()
+
+    /** Date range, active categories and query: the key every range-based number is built on. */
+    private val _filters = combine(
         _dateState,
-        _categoryProfileFlow
-    ) { dateState, categoryProfileState ->
-        dateState to categoryProfileState
+        _categoryProfileFlow,
+        _debouncedQuery
+    ) { dateState, categoryProfileState, query ->
+        Triple(dateState, categoryProfileState, query)
     }
-        .flatMapLatest { (dateState, categoryProfileState) ->
+
+    private val _expensesState: Flow<ExpensesState> = _filters
+        .flatMapLatest { (dateState, categoryProfileState, query) ->
             val (start, end) = dateState.dateRange
-            expenseUseCases.getTotalAmountByDateRange(
+            expenseUseCases.observeExpenseSummary(
                 categories = categoryProfileState.activeCategories,
                 start = start,
-                end = end
-            ).map { amount ->
-                ExpensesState(
-                    totalAmount = amount
-                )
-            }
+                end = end,
+                query = query
+            ).map { ExpensesState(totalAmount = it.total, count = it.count) }
         }
 
-    private val _chartDataState: Flow<ChartDataState> = combine(
-        _dateState,
-        _categoryProfileFlow
-    ) { dateState, categoryProfileState ->
-        dateState.dateRange to categoryProfileState.activeCategories
-    }
-        .flatMapLatest { (dateRange, activeCategories) ->
-            val (start, end) = dateRange
-            expenseUseCases.getCategoryTotalsByDateRange(
-                categories = activeCategories,
-                start = start,
-                end
-            ).map { data ->
-                val chartDataList = data.map { (category, total) ->
-                    ChartData(
-                        category = category,
-                        subtotal = total
-                    )
-                }
+    private val _categoryChips: Flow<List<CategoryChip>> = _filters
+        .flatMapLatest { (dateState, categoryProfileState, query) ->
+            val (start, end) = dateState.dateRange
+            expenseUseCases.observeCategoryTotalsMatching(start, end, query)
+                .map { totals -> buildCategoryChips(totals, categoryProfileState) }
+        }
 
-                ChartDataState(
-                    chartDataList = chartDataList
-                )
-            }
+    private val _dayTotals: Flow<Map<LocalDate, Long>> = _filters
+        .flatMapLatest { (dateState, categoryProfileState, query) ->
+            val (start, end) = dateState.dateRange
+            expenseUseCases.observeDailyTotalsInRange(
+                categories = categoryProfileState.activeCategories,
+                start = start,
+                end = end,
+                query = query
+            ).map { totals -> totals.associate { it.date to it.total } }
         }
 
     private val _successState = combine(
@@ -128,22 +135,27 @@ class ExpenseListViewModel(
         _categoryPreview,
         _dateState,
         _categoryProfileFlow,
-        _chartDataState,
-        _expensesState
+        _expensesState,
+        _categoryChips,
+        _dayTotals
     ) { values ->
         val dialogState = values[0] as DialogState?
         val categoryPreview = values[1] as CategoryProfilePreview?
         val dateState = values[2] as DateState
         val categoryProfileState = values[3] as CategoryProfileState
-        val chartDataState = values[4] as ChartDataState
-        val expensesState = values[5] as ExpensesState
+        val expensesState = values[4] as ExpensesState
+        @Suppress("UNCHECKED_CAST")
+        val categoryChips = values[5] as List<CategoryChip>
+        @Suppress("UNCHECKED_CAST")
+        val dayTotals = values[6] as Map<LocalDate, Long>
         UiState.Success(
             dialogState = dialogState,
             categoryPreview = categoryPreview,
             dateState = dateState,
             categoryProfileState = categoryProfileState,
-            chartDataState = chartDataState,
-            expensesState = expensesState
+            expensesState = expensesState,
+            categoryChips = categoryChips,
+            dayTotals = dayTotals
         )
     }
 
@@ -166,7 +178,7 @@ class ExpenseListViewModel(
         when (event) {
             Event.DismissDialog -> dismissDialog()
             Event.Retry -> _retryTrigger.update { it + 1 }
-            Event.ResetCategoryFilters -> resetCategoryFilters()
+            is Event.ToggleCategoryChip -> toggleCategoryChip(event.category)
             is Event.ShowExpenseForm -> showExpenseForm(event.selectedExpense)
             is Event.EditExpense -> editExpense(event.expenseId, event.type, event.amount, event.date)
             is Event.DeleteExpense -> deleteExpense(event.expenseId)
@@ -181,10 +193,10 @@ class ExpenseListViewModel(
         }
     }
 
-    val expensesPagingFlow: Flow<PagingData<Expense>> = combine(
+    val expensesPagingFlow: Flow<PagingData<ExpenseListItem>> = combine(
         _dateState,
         _categoryProfileState,
-        _searchQuery.debounce(300).distinctUntilChanged()
+        _debouncedQuery
     ) { dateState, categoryProfileState, query ->
         Triple(dateState, categoryProfileState, query)
     }
@@ -195,7 +207,7 @@ class ExpenseListViewModel(
                 start = start,
                 end = end,
                 query = query
-            )
+            ).map { it.withDayHeaders() }
         }
         .cachedIn(viewModelScope)
 
@@ -242,9 +254,17 @@ class ExpenseListViewModel(
         }
     }
 
-    private fun resetCategoryFilters() {
+    private fun toggleCategoryChip(category: Category) {
         viewModelScope.launch {
-            profileUseCases.setActiveCategoryProfile("All")
+            // Cold read of the saved profile: the hot copy may have no subscriber.
+            val current = _categoryProfileFlow.first()
+            val newMap = current.toggle(category)
+            if (newMap != null) {
+                saveCategoryProfileInternal(CUSTOM, newMap)
+                profileUseCases.setActiveCategoryProfile(CUSTOM)
+            } else {
+                profileUseCases.setActiveCategoryProfile("All")
+            }
         }
     }
 

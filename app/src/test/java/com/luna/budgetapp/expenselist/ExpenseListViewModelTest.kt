@@ -36,6 +36,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -200,18 +201,115 @@ class ExpenseListViewModelTest {
         job.cancel()
     }
 
-    @Test
-    fun `invoking reset category filters resets the category filters`() = runTest {
-        val job = launch {
-            viewModel.uiState.collect {}
-        }
+    private val d26 = java.time.LocalDate.of(2026, 11, 26)
+    private val d25 = java.time.LocalDate.of(2026, 11, 25)
 
-        viewModel.onEvent(Event.ResetCategoryFilters)
-        advanceUntilIdle()
+    private suspend fun seedRangeFixture() {
+        fakeExpenseRepo.addExpense(Expense(amount = 25_000L, category = Category.FOOD, type = "Lunch", date = java.time.LocalDateTime.of(2026, 11, 26, 12, 30)))
+        fakeExpenseRepo.addExpense(Expense(amount = 14_000L, category = Category.BEVERAGE, type = "Coffee", date = java.time.LocalDateTime.of(2026, 11, 26, 8, 15)))
+        fakeExpenseRepo.addExpense(Expense(amount = 6_000L, category = Category.COMMUTE, type = "Jeepney", date = java.time.LocalDateTime.of(2026, 11, 25, 18, 5)))
+        fakeExpenseRepo.addExpense(Expense(amount = 19_000L, category = Category.FOOD, type = "Lunch", date = java.time.LocalDateTime.of(2026, 11, 25, 12, 10)))
+    }
+
+    private fun selectFixtureRange() {
+        val zone = java.time.ZoneId.systemDefault()
+        viewModel.onEvent(
+            Event.SelectDateRange(
+                DateFilter.Custom(
+                    d25.atStartOfDay(zone).toInstant().toEpochMilli(),
+                    d26.atStartOfDay(zone).toInstant().toEpochMilli()
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `summary follows categories and search query`() = runTest {
+        seedRangeFixture()
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        selectFixtureRange()
+        runCurrent()
+        var state = viewModel.uiState.value as UiState.Success
+        assertThat(state.expensesState.count).isEqualTo(4)
+        assertThat(state.expensesState.totalAmount).isEqualTo(64_000L)
+
+        viewModel.onEvent(Event.SearchQueryChanged("lunch"))
+        advanceTimeBy(301)
+        runCurrent()
+        state = viewModel.uiState.value as UiState.Success
+        assertThat(state.expensesState.count).isEqualTo(2)
+        assertThat(state.expensesState.totalAmount).isEqualTo(44_000L)
+        job.cancel()
+    }
+
+    @Test
+    fun `toggle chip under All applies Custom with only that category`() = runTest {
+        seedRangeFixture()
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        selectFixtureRange()
+        runCurrent()
+
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
+
+        val state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryProfileState.activeProfile).isEqualTo("Custom")
+        assertThat(state.categoryProfileState.selectedCategoryMap.filterValues { it }.keys)
+            .containsExactly(Category.FOOD)
+        assertThat(state.categoryChips.first { it.category == Category.FOOD }.selected).isTrue()
+        assertThat(state.expensesState.totalAmount).isEqualTo(44_000L)
+        job.cancel()
+    }
+
+    @Test
+    fun `removing last chip returns to All`() = runTest {
+        seedRangeFixture()
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        selectFixtureRange()
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
 
         val state = viewModel.uiState.value as UiState.Success
         assertThat(state.categoryProfileState.activeProfile).isEqualTo("All")
+        assertThat(state.categoryChips.none { it.selected }).isTrue()
+        job.cancel()
+    }
 
+    @Test
+    fun `chips use totals that ignore the category filter`() = runTest {
+        seedRangeFixture()
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        selectFixtureRange()
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
+
+        val state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryChips.map { it.category })
+            .containsAtLeast(Category.FOOD, Category.BEVERAGE, Category.COMMUTE)
+        assertThat(state.categoryChips.first { it.category == Category.BEVERAGE }.total).isEqualTo(14_000L)
+        job.cancel()
+    }
+
+    @Test
+    fun `day totals follow filters`() = runTest {
+        seedRangeFixture()
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        selectFixtureRange()
+        runCurrent()
+        assertThat((viewModel.uiState.value as UiState.Success).dayTotals)
+            .containsExactly(d26, 39_000L, d25, 25_000L)
+
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
+        assertThat((viewModel.uiState.value as UiState.Success).dayTotals)
+            .containsExactly(d26, 25_000L, d25, 19_000L)
         job.cancel()
     }
 

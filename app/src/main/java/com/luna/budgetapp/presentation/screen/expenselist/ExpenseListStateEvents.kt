@@ -1,9 +1,10 @@
 package com.luna.budgetapp.presentation.screen.expenselist
 
 import com.luna.budgetapp.domain.model.DateFilter
-import com.luna.budgetapp.presentation.model.ChartData
+import com.luna.budgetapp.presentation.screen.expenselist.model.CategoryChip
 import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.domain.model.Expense
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 sealed interface UiState {
@@ -14,13 +15,15 @@ sealed interface UiState {
         val categoryPreview: CategoryProfilePreview? = null,
         val dateState: DateState = DateState(),
         val categoryProfileState: CategoryProfileState = CategoryProfileState(),
-        val chartDataState: ChartDataState = ChartDataState(),
-        val expensesState: ExpensesState = ExpensesState()
+        val expensesState: ExpensesState = ExpensesState(),
+        val categoryChips: List<CategoryChip> = emptyList(),
+        val dayTotals: Map<LocalDate, Long> = emptyMap()
     ) : UiState
 }
 
 data class ExpensesState(
-    val totalAmount: Long = 0L
+    val totalAmount: Long = 0L,
+    val count: Int = 0
 )
 
 data class DateState(
@@ -46,10 +49,6 @@ data class CategoryProfileState(
         .map { it.name }
 }
 
-data class ChartDataState(
-    val chartDataList: List<ChartData> = emptyList()
-)
-
 sealed interface DialogState {
     data class ConfirmDeleteExpense(val expenseId: Long) : DialogState
     data class ExpenseForm(
@@ -61,7 +60,7 @@ sealed interface DialogState {
 sealed interface Event {
     data object Retry : Event
     data object DismissDialog : Event
-    data object ResetCategoryFilters : Event
+    data class ToggleCategoryChip(val category: Category) : Event
     data class ShowDeleteConfirmationDialog(val expenseId: Long) : Event
     data class DeleteExpense(val expenseId: Long) : Event
     data class SearchQueryChanged(val query: String) : Event

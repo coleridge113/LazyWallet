@@ -51,15 +51,15 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.luna.budgetapp.R
 import com.luna.budgetapp.domain.model.DateFilter
-import com.luna.budgetapp.domain.model.Expense
+import com.luna.budgetapp.presentation.screen.expenselist.model.ExpenseListItem
 import com.luna.budgetapp.presentation.screen.components.CategoryFilterDialog
 import com.luna.budgetapp.presentation.screen.components.ConfirmationDialog
 import com.luna.budgetapp.presentation.screen.components.DateRangePickerDialog
 import com.luna.budgetapp.presentation.screen.components.DateRangeSelectorDropdown
 import com.luna.budgetapp.presentation.screen.expenselist.components.ExpandableSearchFab
-import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseChart
 import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseForm
 import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseTable
+import com.luna.budgetapp.presentation.screen.utils.toPeso
 import com.luna.budgetapp.ui.theme.LazyWalletTheme
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -175,7 +175,7 @@ fun ExpenseListContent(
     uiState: UiState.Success,
     onEvent: (Event) -> Unit,
     totalAmount: Long,
-    expenses: LazyPagingItems<Expense>,
+    expenses: LazyPagingItems<ExpenseListItem>,
     searchQuery: String,
     showCalendar: Boolean,
     onDismissCalendar: () -> Unit,
@@ -188,11 +188,11 @@ fun ExpenseListContent(
         modifier = modifier.fillMaxSize()
             .padding(16.dp)
     ) {
-        ExpenseChart(
-            chartDataList = uiState.chartDataState.chartDataList,
-            totalAmount = totalAmount,
-            showDialog = onShowCategoryFilter,
-            onClickCenter = { onEvent(Event.ResetCategoryFilters) }
+        // Temporary until Task 4 rebuilds the header: total plus a filter button.
+        Text(
+            text = totalAmount.toPeso(),
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.clickable(onClick = onShowCategoryFilter)
         )
         Spacer(modifier = Modifier.height(48.dp))
         when {

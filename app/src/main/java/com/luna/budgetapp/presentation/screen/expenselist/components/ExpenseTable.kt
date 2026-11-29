@@ -31,6 +31,7 @@ import androidx.paging.compose.itemKey
 import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.presentation.screen.components.SwipeableTableItem
+import com.luna.budgetapp.presentation.screen.expenselist.model.ExpenseListItem
 import com.luna.budgetapp.presentation.screen.utils.formatToDisplay
 import com.luna.budgetapp.presentation.screen.utils.getIconForCategory
 import com.luna.budgetapp.presentation.screen.utils.toPeso
@@ -39,7 +40,7 @@ import com.luna.budgetapp.ui.theme.LazyWalletTheme
 @Composable
 fun ExpenseTable(
     modifier: Modifier = Modifier,
-    expenses: LazyPagingItems<Expense>,
+    expenses: LazyPagingItems<ExpenseListItem>,
     onEdit: (Expense) -> Unit,
     onDelete: (Expense) -> Unit,
     contentPadding: PaddingValues = PaddingValues()
@@ -51,9 +52,15 @@ fun ExpenseTable(
     ) {
         items(
             count = expenses.itemCount,
-            key = expenses.itemKey { it.id ?: "local-${it.hashCode()}" }
+            key = expenses.itemKey {
+                when (it) {
+                    is ExpenseListItem.DayHeader -> "header-${it.date}"
+                    is ExpenseListItem.Row -> it.expense.id ?: "local-${it.expense.hashCode()}"
+                }
+            }
         ) { index ->
-            expenses[index]?.let { expense ->
+            // Day headers are rendered in Task 4; skipped for now.
+            (expenses[index] as? ExpenseListItem.Row)?.expense?.let { expense ->
                 SwipeableTableItem(
                     onClickEdit = { onEdit(expense) },
                     onClickDelete = { onDelete(expense) }
