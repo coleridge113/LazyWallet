@@ -38,6 +38,7 @@ Solo project; Jose Luna approves. Never touch `backup/`, `keystore*`, `local.pro
 | Gap | Why | Where |
 |---|---|---|
 | Two modes per variable collection (Light/Dark switching) in Figma | Starter plan limit | Figma file, F01 |
+| P31 gauge-arc text placement | Moot: F14 replaced the gauge with the heat grid | Budget screen |
 | Backend sync via Retrofit/Pusher | Backend (`../backend`) is disconnected | Legacy repo methods |
 
 ## 7. Feature specs

@@ -1,75 +1,57 @@
 # Handover — 2026-11-26 (Opus 5.5)
 
 ## Where things stand
-- **F12** (Budget outlook arc) is merged: PR #12, `6b4c812`. It is in Features-done.
-- **F13**, the ExpensePreset screen redesign, is built on `feat/home-redesign`.
-  - The branch name is legacy; the screen is called ExpensePreset everywhere else.
-  - 15 commits on top of `master`, head `46172ec`. **Not pushed, no PR.** 129 tests and `assembleDebug` pass.
-  - Spec: `docs/superpowers/specs/2026-11-26-expensepreset-redesign-design.md`. Plan: `docs/superpowers/plans/2026-11-26-expensepreset-redesign.md`.
-- **F13 device testing has started.** The user's feedback led to three fixes, all committed and written into the spec:
-  - The snackbar's lifespan no longer resets.
-  - The sheet dismisses the snackbar when it opens or closes.
-  - Tiles have a ⋮ menu instead of long-press.
-- **F14** (Budget heat grid + outlook sheet + day popover) was added as an Idea. It comes from the same design handoff and makes P31 moot.
-- **The tracker edits from this handover are uncommitted**: Features, Polish (new P32), Progress and HANDOVER. Learnings is already committed.
+- **F14 is done and merged:** PR #14, merge `b828ea5`, which includes the user's lint fix `f512c2f`.
+  - It is the Budget outlook heat grid, expanding day details and outlook sheet.
+  - It's in Features-done. The local branch `feat/budget-heat-grid` is deleted (it still exists on origin).
+- **F13 and F15 were merged earlier** (PR #13).
+- **`master` is 1 commit ahead of origin:** `fb348d1` "docs: F14 done", plus the uncommitted tracker edits from this handover. Neither is pushed.
+- **New Polish tickets P33–P36** hold the deferred F14 minors. P31 is closed as Won't fix (moot).
+- Every open feature is an Idea, Later or Blocked. Nothing is in progress.
 
 ## Next step
-F13:
-1. The user finishes the device check, starting with the new ⋮ button on the tiles.
-2. Then present the finish menu: merge locally, push + PR, or keep the branch.
-3. If they choose a PR, the body should list the spec's "Done when" device checks and the rulings below.
-4. After merge: move F13 to Features-done and commit the tracker.
+Your call. Pick the next feature from Features.md:
+- F04: light theme
+- F05: screen chrome
+- F06: tests
+- F09: guest → account upgrade (direction agreed 2026-11-25; seed notes ready)
+- F11: write-failure feedback
 
-Then F14: brainstorm from the handoff note in `docs/screens/redesign/` (git-ignored).
-Recommended model: Opus for orchestration and brainstorming; Sonnet via `task-runner` for code.
+Or pick a Polish ticket. F09 is the most "ready" to brainstorm.
+Recommended model: Opus for brainstorm and planning; Sonnet `task-runner` for code and for Polish (`@task-runner do P35`). Chores (push, PR, tracker moves) are better done in a fresh Sonnet chat; see memory "opus-for-chores".
 
 ## Waiting on the user
-- F13: device check result, then a choice of merge, PR or keep.
-- P32 (sheet/snackbar cosmetics): only if they see the issues on device.
-- Still open from before: F11, P01, F04/F05/F07 decisions, P06/P22, F09.
+- Push `master` (the tracker commits).
+- Choose the next feature or ticket.
+- Still open from before:
+  - F11: snackbar vs dialog.
+  - F04, F05, F07 decisions.
+  - P01, P06/P22, P32.
 
 ## Context the next chat would otherwise rediscover
-**F13 rulings made during the build** (the SDD ledger was deleted; they are listed here and in git history):
-- Snackbar:
-  - It is marked shown only when `showSnackbar` returns normally, so a newer removal's message isn't wiped.
-  - `Event.ClearUndo` is sent on `DisposableEffect` dispose, so leaving the screen (or rotating) drops the pending Undo.
-  - The snackbar host moves into the sheet while the sheet is shown.
-  - The Route owns the timeout: `Indefinite` duration plus its own accessibility-aware timer of about 4 s.
-  - Opening or closing the sheet dismisses the snackbar (`snapshotFlow { sheetShown }.drop(1)`).
-- Removal:
-  - It is ignored while one is in flight and for 500 ms after, to guard against double taps.
-  - remove, undo and add are wrapped in try/catch.
-  - `lastRemoved` is set only after the delete succeeds.
-- The ExpensePreset screen ignores the Expenses category filter (user choice A).
-- The new category colours apply app-wide, so the Expenses donut changed too.
-
-**Not verified on a device:**
-- TalkBack labels.
-- The largest font size (tile text should ellipsize).
-- Light-theme legibility of the tints. Tuning them belongs to F04.
-- Whether the ⋮ button feels cramped on a 118dp tile.
-
-**User preferences seen this session:**
-- Push or PR only when explicitly asked.
-- `docs/screens/` is git-ignored and must never be committed.
-- The user wants "ExpensePreset" naming, never "Home", in code, spec and plan.
-- Execution stays subagent-driven with Sonnet `task-runner`s; Opus usage was high (86% of this session), so keep Opus turns lean.
+- **F14's "Projected"** is the pace forecast (spent ÷ days elapsed × days in month), not the budget total. The budget total is the chart's labelled dashed line. The user first expected Projected = budget total, then accepted the current meaning after an explanation. Don't rename it unless asked.
+- **The first day popover (M3 TooltipBox/RichTooltip) was buggy on device.** The user supplied a new mockup and it became an inline expanding card. See Learnings.
+- **Design mockups** live in `docs/screens/redesign/` (git-ignored). The budget zips there are now `budget-screen-redesign.zip`, `budget-screen-redesign-dialog.zip` and `budget-screen-popover-redesign.zip`; the old Dialog 3 popover zip was removed.
+- **The user cares about Opus cost.** Keep Opus turns lean and use subagents for code.
 
 ## Don't
-- Don't commit anything under `docs/screens/` (local UI map + redesign mockups).
-- Don't name anything "Home" (the design tool's word).
-- Don't build on `feat/outlook-arc` or `feat/improved-outlook-card`; branch from a fresh `master`.
+- Don't commit anything under `docs/screens/`.
+- Don't name anything "Home".
+- Don't use anchored M3 tooltips for grid details; prefer inline expansion.
 
 ## Files touched this session
-- `docs/screens/current-screens.html`: local UI map of all screens and overlays, with metadata for AI tools (git-ignored).
-- F13 code: `presentation/screen/expensepreset/` (Route, ViewModel, StateEvents, `model/ExpensePresetSummary.kt`, `components/ExpensePresetHero.kt`, `LastLoggedStrip.kt`, `PresetTileGrid.kt`, `RelativeTimeText.kt`, `RecentlyAddedSheet.kt`).
-- Other F13 changes:
-  - `nav/NavGraph.kt` (`navigateToTab`, `onOpenExpenses`);
-  - `ui/theme/Color.kt` (category colours);
-  - `res/values/strings.xml`;
-  - tests (`ExpensePresetSummaryTest`, `ExpensePresetViewModelTest`, `FakeExpenseRepository`).
-- Deleted: `ExpensePresetTable.kt` and `ExpenseAmountDisplay.kt`.
-- `tracker/*`: F12 done, F13, F14, P31 note, P32, Progress rows, Learnings (+3: sheet hides snackbar; tab back stack keeps VM state; M3 SnackbarHost owns its timer).
+- `app/src/main/.../presentation/screen/budget/`:
+  - `model/MonthOutlook.kt` (new)
+  - `components/BudgetHeatGridCard.kt` (new)
+  - `components/OutlookSheet.kt` and `components/OutlookChart.kt` (new)
+  - `BudgetRoute.kt`, `BudgetViewModel.kt`, `BudgetStateEvents.kt`
+  - `components/BudgetOutlookCard.kt` (deleted)
+- Data layer: `ExpenseDao`, `ExpenseRepository(Impl)`, `ObserveAllDailyTotalsUseCase` (new), `ExpenseUseCases`, `di/appModule.kt`.
+- Other main code: `presentation/screen/utils/Utils.kt` (`toWholePeso`), `res/values/strings.xml`.
+- Tests: `MonthOutlookTest`, `ObserveAllDailyTotalsUseCaseTest`, `BudgetViewModelTest`, `FakeExpenseRepository`, and 4 other VM tests (new use-case argument).
+- Docs: `docs/superpowers/specs/2026-11-26-budget-heat-grid-design.md` and `docs/superpowers/plans/2026-11-26-budget-heat-grid.md`.
+- Tracker: Features, Features-done, Polish (P33–P36), Polish-done (P31), Progress, Learnings (+5), Spec (Accepted gap).
+- Memory: `opus-for-chores.md`.
 
 ## Start the next chat with
-`resume`
+`resume`  (or `plan F09`)
