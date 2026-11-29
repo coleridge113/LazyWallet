@@ -61,6 +61,9 @@ class BudgetViewModelTest {
             getExpensesByType = mockk(),
             observeSpendingHistory = mockk(),
             observeAllDailyTotals = ObserveAllDailyTotalsUseCase(expenseRepo),
+            observeExpenseSummary = mockk(relaxed = true),
+            observeDailyTotalsInRange = mockk(relaxed = true),
+            observeCategoryTotalsMatching = mockk(relaxed = true),
             editExpense = mockk(),
         )
         return BudgetViewModel(budgetUseCases, expenseUseCases, clock)

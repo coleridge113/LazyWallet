@@ -51,6 +51,9 @@ class BudgetDetailsViewModelTest {
             getExpensesByType = mockk(),
             observeSpendingHistory = mockk(),
             observeAllDailyTotals = mockk(),
+            observeExpenseSummary = mockk(relaxed = true),
+            observeDailyTotalsInRange = mockk(relaxed = true),
+            observeCategoryTotalsMatching = mockk(relaxed = true),
             editExpense = mockk(),
         )
         return BudgetDetailsViewModel(

@@ -1,5 +1,8 @@
 package com.luna.budgetapp.expenselist
 
+import com.luna.budgetapp.domain.usecase.expense.ObserveExpenseSummaryUseCase
+import com.luna.budgetapp.domain.usecase.expense.ObserveDailyTotalsInRangeUseCase
+import com.luna.budgetapp.domain.usecase.expense.ObserveCategoryTotalsMatchingUseCase
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import com.luna.budgetapp.MainDispatcherRule
@@ -80,6 +83,9 @@ class ExpenseListViewModelTest {
             getExpensesByType = mockk(),
             observeSpendingHistory = mockk(),
             observeAllDailyTotals = mockk(),
+            observeExpenseSummary = ObserveExpenseSummaryUseCase(fakeExpenseRepo),
+            observeDailyTotalsInRange = ObserveDailyTotalsInRangeUseCase(fakeExpenseRepo),
+            observeCategoryTotalsMatching = ObserveCategoryTotalsMatchingUseCase(fakeExpenseRepo),
             editExpense = EditExpenseUseCase(fakeExpenseRepo),
         )
         profileUseCases = ProfileUseCases(

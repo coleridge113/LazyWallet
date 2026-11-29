@@ -5,6 +5,7 @@ import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.domain.model.CategoryTotalProjection
 import com.luna.budgetapp.common.Resource
 import com.luna.budgetapp.domain.model.DailyTotal
+import com.luna.budgetapp.domain.model.ExpenseSummary
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDateTime
 
@@ -58,6 +59,26 @@ interface ExpenseRepository {
     fun getDailyTotals(categories: List<String>): Flow<List<DailyTotal>>
 
     fun getAllDailyTotals(): Flow<List<DailyTotal>>
+
+    fun getExpenseSummary(
+        categories: List<String>,
+        start: LocalDateTime,
+        end: LocalDateTime,
+        query: String
+    ): Flow<ExpenseSummary>
+
+    fun getDailyTotalsInRange(
+        categories: List<String>,
+        start: LocalDateTime,
+        end: LocalDateTime,
+        query: String
+    ): Flow<List<DailyTotal>>
+
+    fun getCategoryTotalsMatching(
+        start: LocalDateTime,
+        end: LocalDateTime,
+        query: String
+    ): Flow<List<CategoryTotalProjection>>
 
     fun getTotalAmountByCategories(
         categories: List<String>,

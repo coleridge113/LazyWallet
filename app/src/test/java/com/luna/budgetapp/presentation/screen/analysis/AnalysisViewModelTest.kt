@@ -66,6 +66,9 @@ class AnalysisViewModelTest {
             getExpensesByType = mockk(),
             observeSpendingHistory = ObserveSpendingHistoryUseCase(expenseRepo, clock),
             observeAllDailyTotals = mockk(),
+            observeExpenseSummary = mockk(relaxed = true),
+            observeDailyTotalsInRange = mockk(relaxed = true),
+            observeCategoryTotalsMatching = mockk(relaxed = true),
             editExpense = mockk(),
         )
         val profileUseCases = ProfileUseCases(

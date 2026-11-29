@@ -17,6 +17,7 @@ import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.data.local.entity.ExpenseEntity
 import com.luna.budgetapp.domain.model.CategoryTotalProjection
 import com.luna.budgetapp.domain.model.DailyTotal
+import com.luna.budgetapp.domain.model.ExpenseSummary
 import com.luna.budgetapp.domain.repository.ExpenseRepository
 import com.luna.budgetapp.network.ExpenseService
 import kotlinx.coroutines.Dispatchers
@@ -200,6 +201,31 @@ class ExpenseRepositoryImpl(
         dao.getAllDailyTotals().map { rows ->
             rows.map { DailyTotal(LocalDate.parse(it.day), it.total) }
         }.flowOn(Dispatchers.IO)
+
+    override fun getExpenseSummary(
+        categories: List<String>,
+        start: LocalDateTime,
+        end: LocalDateTime,
+        query: String
+    ): Flow<ExpenseSummary> =
+        dao.getExpenseSummary(categories, start, end, query)
+
+    override fun getDailyTotalsInRange(
+        categories: List<String>,
+        start: LocalDateTime,
+        end: LocalDateTime,
+        query: String
+    ): Flow<List<DailyTotal>> =
+        dao.getDailyTotalsInRange(categories, start, end, query).map { rows ->
+            rows.map { DailyTotal(LocalDate.parse(it.day), it.total) }
+        }.flowOn(Dispatchers.IO)
+
+    override fun getCategoryTotalsMatching(
+        start: LocalDateTime,
+        end: LocalDateTime,
+        query: String
+    ): Flow<List<CategoryTotalProjection>> =
+        dao.getCategoryTotalsMatching(start, end, query)
 
     override suspend fun addExpense(expense: Expense) {
         val userId = auth.currentUser?.uid

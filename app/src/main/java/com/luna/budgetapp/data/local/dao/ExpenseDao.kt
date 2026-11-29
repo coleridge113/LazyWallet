@@ -10,8 +10,14 @@ import androidx.room.Update
 import com.luna.budgetapp.data.local.entity.ExpenseEntity
 import com.luna.budgetapp.domain.model.CategoryTotalProjection
 import com.luna.budgetapp.domain.model.DailyTotalProjection
+import com.luna.budgetapp.domain.model.ExpenseSummary
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDateTime
+
+private const val SEARCH_CLAUSE = """(:query = ''
+            OR type LIKE '%' || :query || '%' ESCAPE '\'
+            OR name LIKE '%' || :query || '%' ESCAPE '\'
+            OR category LIKE '%' || :query || '%' ESCAPE '\')"""
 
 @Dao
 interface ExpenseDao {
@@ -50,10 +56,7 @@ interface ExpenseDao {
     @Query("""
         SELECT * FROM expenses
         WHERE date BETWEEN :start AND :end
-        AND (:query = ''
-            OR type LIKE '%' || :query || '%' ESCAPE '\'
-            OR name LIKE '%' || :query || '%' ESCAPE '\'
-            OR category LIKE '%' || :query || '%' ESCAPE '\')
+        AND """ + SEARCH_CLAUSE + """
         ORDER BY date DESC
     """)
     fun getPagingExpensesByDateRange(
@@ -66,10 +69,7 @@ interface ExpenseDao {
         SELECT * FROM expenses
         WHERE date BETWEEN :start AND :end
         AND (category IN (:categories))
-        AND (:query = ''
-            OR type LIKE '%' || :query || '%' ESCAPE '\'
-            OR name LIKE '%' || :query || '%' ESCAPE '\'
-            OR category LIKE '%' || :query || '%' ESCAPE '\')
+        AND """ + SEARCH_CLAUSE + """
         ORDER BY date DESC
     """)
     fun getPagingExpensesByCategories(
@@ -145,6 +145,50 @@ interface ExpenseDao {
         ORDER BY day
     """)
     fun getAllDailyTotals(): Flow<List<DailyTotalProjection>>
+
+    @Query("""
+        SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total
+        FROM expenses
+        WHERE date BETWEEN :start AND :end
+        AND category IN (:categories)
+        AND """ + SEARCH_CLAUSE)
+    fun getExpenseSummary(
+        categories: List<String>,
+        start: LocalDateTime,
+        end: LocalDateTime,
+        query: String
+    ): Flow<ExpenseSummary>
+
+    @Query("""
+        SELECT strftime('%Y-%m-%d', date / 1000, 'unixepoch', 'localtime') AS day,
+               SUM(amount) AS total
+        FROM expenses
+        WHERE date BETWEEN :start AND :end
+        AND category IN (:categories)
+        AND """ + SEARCH_CLAUSE + """
+        GROUP BY day
+        ORDER BY day DESC
+    """)
+    fun getDailyTotalsInRange(
+        categories: List<String>,
+        start: LocalDateTime,
+        end: LocalDateTime,
+        query: String
+    ): Flow<List<DailyTotalProjection>>
+
+    @Query("""
+        SELECT category, SUM(amount) AS total
+        FROM expenses
+        WHERE date BETWEEN :start AND :end
+        AND """ + SEARCH_CLAUSE + """
+        GROUP BY category
+        ORDER BY total DESC
+    """)
+    fun getCategoryTotalsMatching(
+        start: LocalDateTime,
+        end: LocalDateTime,
+        query: String
+    ): Flow<List<CategoryTotalProjection>>
 
     @Insert
     suspend fun addExpense(expense: ExpenseEntity)
