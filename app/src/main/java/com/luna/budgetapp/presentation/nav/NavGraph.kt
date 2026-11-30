@@ -152,8 +152,15 @@ fun NavGraphSetup(
                     val viewModel: ExpenseListViewModel = koinViewModel()
                     ExpenseListRoute(
                         viewModel = viewModel,
-                        onOpenAnalysis = {
-                            backStackEntry.ifResumed { navController.navigate(Routes.AnalysisRoute()) }
+                        onOpenAnalysis = { granularity, endDate ->
+                            backStackEntry.ifResumed {
+                                navController.navigate(
+                                    Routes.AnalysisRoute(
+                                        fromGranularity = granularity.name,
+                                        fromEndDate = endDate.toString()
+                                    )
+                                )
+                            }
                         }
                     )
                 }
