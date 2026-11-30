@@ -33,7 +33,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
@@ -69,7 +68,7 @@ class ExpenseListViewModel(
     )
     private val _searchQuery: StateFlow<String> = savedStateHandle.getStateFlow(KEY_SEARCH_QUERY, "")
     val searchQuery: StateFlow<String> = _searchQuery
-    // Cold: collected inside the uiState pipeline so a failure reaches UiState.Error and Retry restarts it.
+    // Cold: collected inside the uiState and paging pipelines, so Retry reads the profile again.
     private val _categoryProfileFlow = profileUseCases.observeCategoryProfileState()
         .map { snapshot ->
             CategoryProfileState(
@@ -78,16 +77,6 @@ class ExpenseListViewModel(
                 selectedCategoryMap = snapshot.categoryMap
             )
         }
-
-    // Hot copy for the paging flow only; a failure is swallowed here (it must not crash viewModelScope)
-    // and the screen shows the error through uiState instead.
-    private val _categoryProfileState: StateFlow<CategoryProfileState?> = _categoryProfileFlow
-        .catch { e -> if (e is CancellationException) throw e }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = null
-        )
 
     /** One debounced query shared by paging, summary, day totals and chips so all numbers agree. */
     private val _debouncedQuery: Flow<String> = flow {
@@ -197,12 +186,17 @@ class ExpenseListViewModel(
         }
     }
 
-    // Waits for the real profile (no all-categories first page) and restarts on Retry.
+    // No page until the real profile arrives (no all-categories first page); restarts on Retry.
     val expensesPagingFlow: Flow<PagingData<ExpenseListItem>> = _retryTrigger
         .flatMapLatest {
             combine(
                 _dateState,
-                _categoryProfileState.filterNotNull(),
+                // A read failure must not crash viewModelScope; uiState shows the error.
+                // Caught inside flatMapLatest so that Retry still works. Room re-emits
+                // unchanged profiles, which must not restart paging.
+                _categoryProfileFlow
+                    .distinctUntilChanged()
+                    .catch { e -> if (e is CancellationException) throw e },
                 _debouncedQuery
             ) { dateState, categoryProfileState, query ->
                 Triple(dateState, categoryProfileState, query)
@@ -273,7 +267,7 @@ class ExpenseListViewModel(
     private fun toggleCategoryChip(category: Category) {
         viewModelScope.launch {
             chipToggleMutex.withLock {
-                // Cold read of the saved profile: the hot copy may have no subscriber.
+                // Reads the saved profile, not the one last shown in uiState.
                 val newMap = _categoryProfileFlow.first().toggle(category)
                 if (newMap != null) {
                     activateProfile(CUSTOM, newMap)

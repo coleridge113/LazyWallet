@@ -4,6 +4,7 @@ What each session did, newest first.
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-11-30 | P37 | Fixed: Retry after a profile read error now restarts the Expenses paging source. 182/182 tests, build ok; not device-tested. Added P41. Uncommitted. |
 | 2026-11-30 | P39 | Fixed: category profile save/delete no longer wait for the Firestore commit. 179/179 tests, build ok; not device-tested. Added P40. Uncommitted. |
 | 2026-11-30 | F16 | Done: PR #15 merged (`a1e486d`). Device checklist not confirmed. Added P39 (offline chip tap waits on Firestore commit), unreproduced. |
 | 2026-11-30 | F16 | Pushed `feat/expenses-redesign`; PR #15 opened. Not device-tested, not merged. |
