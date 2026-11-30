@@ -18,7 +18,10 @@ sealed interface Routes {
     data object ExpensesRoute : Routes
 
     @Serializable
-    data object AnalysisRoute : Routes
+    data class AnalysisRoute(
+        val fromGranularity: String? = null,
+        val fromEndDate: String? = null
+    ) : Routes
 
     @Serializable
     data object BudgetRoute : Routes
