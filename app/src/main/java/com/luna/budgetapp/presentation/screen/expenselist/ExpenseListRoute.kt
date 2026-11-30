@@ -21,6 +21,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.luna.budgetapp.R
 import com.luna.budgetapp.domain.model.DateFilter
+import com.luna.budgetapp.domain.model.Granularity
 import com.luna.budgetapp.presentation.screen.components.CategoryFilterDialog
 import com.luna.budgetapp.presentation.screen.components.ConfirmationDialog
 import com.luna.budgetapp.presentation.screen.components.DateRangePickerDialog
@@ -32,11 +33,14 @@ import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseForm
 import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseSummaryHeader
 import com.luna.budgetapp.presentation.screen.expenselist.components.ExpensesTopBar
 import com.luna.budgetapp.presentation.screen.expenselist.model.ExpenseListItem
+import com.luna.budgetapp.presentation.screen.expenselist.model.toAnalysisEntry
+import java.time.LocalDate
+import java.util.Locale
 
 @Composable
 fun ExpenseListRoute(
     viewModel: ExpenseListViewModel,
-    onOpenAnalysis: () -> Unit
+    onOpenAnalysis: (Granularity, LocalDate) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -56,7 +60,11 @@ fun ExpenseListRoute(
                     dateFilter = state.dateState.dateFilter,
                     query = searchQuery,
                     onQueryChange = { viewModel.onEvent(Event.SearchQueryChanged(it)) },
-                    onOpenAnalysis = onOpenAnalysis,
+                    onOpenAnalysis = {
+                        val (granularity, endDate) = state.dateState.dateFilter
+                            .toAnalysisEntry(LocalDate.now(), Locale.getDefault())
+                        onOpenAnalysis(granularity, endDate)
+                    },
                     onSelectDateFilter = {
                         when (it) {
                             DateFilter.Daily,

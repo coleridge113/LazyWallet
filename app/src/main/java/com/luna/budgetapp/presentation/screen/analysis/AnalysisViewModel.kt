@@ -3,12 +3,15 @@ package com.luna.budgetapp.presentation.screen.analysis
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.domain.model.Granularity
 import com.luna.budgetapp.domain.model.SpendingHistory
 import com.luna.budgetapp.domain.usecase.ExpenseUseCases
 import com.luna.budgetapp.domain.usecase.ProfileUseCases
 import com.luna.budgetapp.domain.utils.change
 import com.luna.budgetapp.domain.utils.periodStart
+import com.luna.budgetapp.presentation.screen.analysis.model.buildDonut
+import com.luna.budgetapp.presentation.screen.analysis.model.groupByDay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +32,9 @@ import java.time.LocalTime
 
 private const val KEY_GRANULARITY = "granularity"
 private const val KEY_SELECTED_START = "selected_start"
+private const val KEY_DONUT_CATEGORY = "donut_category"
+private const val ARG_FROM_GRANULARITY = "fromGranularity"
+private const val ARG_FROM_END_DATE = "fromEndDate"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AnalysisViewModel(
@@ -37,10 +43,28 @@ class AnalysisViewModel(
     private val profileUseCases: ProfileUseCases
 ) : ViewModel() {
 
+    /** Entry arguments from Expenses apply only on a fresh start, before any granularity has been saved. */
+    private val isFreshStart = !savedStateHandle.contains(KEY_GRANULARITY)
+
     private val _granularity = MutableStateFlow(
-        savedStateHandle.get<String>(KEY_GRANULARITY)
+        (if (isFreshStart) savedStateHandle.get<String>(ARG_FROM_GRANULARITY) else savedStateHandle.get<String>(KEY_GRANULARITY))
             ?.let { name -> Granularity.entries.firstOrNull { it.name == name } }
             ?: Granularity.DAY
+    )
+
+    /** Date the entry arguments point at; used while no period has been picked. The navigation arguments stay in the handle, so no extra saved key is needed. */
+    private val _targetDate = MutableStateFlow<LocalDate?>(
+        if (isFreshStart) {
+            savedStateHandle.get<String>(ARG_FROM_END_DATE)
+                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        } else {
+            null
+        }
+    )
+
+    private val _donutCategory = MutableStateFlow(
+        savedStateHandle.get<String>(KEY_DONUT_CATEGORY)
+            ?.let { name -> Category.entries.firstOrNull { it.name == name } }
     )
 
     /** Null means "the current (newest) period". A restored value is snapped to its period start. */
@@ -70,10 +94,19 @@ class AnalysisViewModel(
                 .map { granularity to it }
         }
 
-    private val _historyState: Flow<HistoryState> = combine(_history, _selectedStart) { (granularity, history), start ->
+    private val _historyState: Flow<HistoryState> = combine(
+        _history, _selectedStart, _targetDate
+    ) { (granularity, history), start, target ->
         val periods = history.periods
-        val index = if (start == null) periods.lastIndex else periods.indexOfFirst { it.start == start }
-            .takeIf { it >= 0 } ?: periods.lastIndex
+        val wanted = if (start != null) {
+            periods.indexOfFirst { it.start == start }
+        } else if (target != null) {
+            val day = minOf(target, history.today)
+            periods.indexOfFirst { day >= it.start && day <= it.end }
+        } else {
+            -1
+        }
+        val index = wanted.takeIf { it >= 0 } ?: periods.lastIndex
         val selected = periods.getOrNull(index)
         HistoryState(
             granularity = granularity,
@@ -84,9 +117,14 @@ class AnalysisViewModel(
         )
     }
 
-    private val _successState = combine(_historyState, _categoryProfileState) { historyState, profileState ->
-        historyState to profileState
-    }.flatMapLatest { (historyState, profileState) ->
+    private val _successState = combine(
+        _historyState, _categoryProfileState, _donutCategory
+    ) { historyState, profileState, donutCategory ->
+        // A selection the active profile no longer includes is dropped here, so no emission shows it.
+        val effective = donutCategory?.takeIf { it.name in profileState.activeCategories }
+        if (donutCategory != null && effective == null) setDonutCategory(null)
+        Triple(historyState, profileState, effective)
+    }.flatMapLatest { (historyState, profileState, donutCategory) ->
         val selected = historyState.selected
         val expenses = if (selected == null) {
             flowOf(emptyList())
@@ -100,8 +138,9 @@ class AnalysisViewModel(
         expenses.map { list ->
             UiState.Success(
                 historyState = historyState,
-                expensesState = ExpensesState(filteredExpenses = list),
-                categoryProfileState = profileState
+                categoryProfileState = profileState,
+                donutState = buildDonut(list, donutCategory),
+                dayGroups = groupByDay(list, donutCategory)
             )
         }
     }
@@ -126,12 +165,16 @@ class AnalysisViewModel(
             Event.Retry -> _retryTrigger.update { it + 1 }
             is Event.SelectGranularity -> selectGranularity(event.granularity)
             is Event.SelectPeriod -> setSelectedStart(event.start)
+            is Event.ToggleDonutCategory ->
+                setDonutCategory(event.category.takeIf { it != _donutCategory.value })
+            Event.ClearDonutCategory -> setDonutCategory(null)
             is Event.SelectCategoryProfile -> setActiveCategoryProfile(event.profileName)
         }
     }
 
     private fun selectGranularity(granularity: Granularity) {
         savedStateHandle[KEY_GRANULARITY] = granularity.name
+        _targetDate.value = null
         setSelectedStart(null)
         _granularity.value = granularity
     }
@@ -139,6 +182,12 @@ class AnalysisViewModel(
     private fun setSelectedStart(start: LocalDate?) {
         savedStateHandle[KEY_SELECTED_START] = start?.toEpochDay()
         _selectedStart.value = start
+    }
+
+    private fun setDonutCategory(category: Category?) {
+        if (category == null) savedStateHandle.remove<String>(KEY_DONUT_CATEGORY)
+        else savedStateHandle[KEY_DONUT_CATEGORY] = category.name
+        _donutCategory.value = category
     }
 
     private fun setActiveCategoryProfile(profileName: String) {

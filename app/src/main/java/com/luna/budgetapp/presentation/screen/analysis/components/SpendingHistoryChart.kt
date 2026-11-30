@@ -48,7 +48,8 @@ import java.time.LocalDate
 import java.util.Locale
 
 private val ChartHeight = 160.dp
-private val LabelHeight = 20.dp
+/** Fits two 14sp lines plus 4dp top padding, so the row height never depends on a label wrapping. */
+private val LabelHeight = 32.dp
 
 private fun barsInView(granularity: Granularity): Int = when (granularity) {
     Granularity.DAY -> 7
@@ -81,7 +82,7 @@ fun SpendingHistoryChart(
 
     val lineColor = MaterialTheme.colorScheme.onSurfaceVariant
     val selectedColor = MaterialTheme.colorScheme.primary
-    val mutedColor = MaterialTheme.colorScheme.secondaryContainer
+    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val barSlot = maxWidth / barsInView(granularity)
@@ -135,7 +136,11 @@ private fun Bar(
     onClick: () -> Unit,
     locale: Locale,
 ) {
-    val label = barLabel(period.start, granularity, locale)
+    val label = if (granularity == Granularity.WEEK) {
+        cardPeriodLabel(period, granularity, locale)
+    } else {
+        barLabel(period.start, granularity, locale)
+    }
     val amount = period.total.toPeso()
     val fraction = if (maxTotal > 0L) (period.total.toFloat() / maxTotal).coerceIn(0f, 1f) else 0f
     val barHeight by animateDpAsState(
@@ -169,12 +174,13 @@ private fun Bar(
         Text(
             text = label,
             fontSize = 11.sp,
-            maxLines = 1,
+            lineHeight = 14.sp,
+            maxLines = 2,
             overflow = TextOverflow.Clip,
             textAlign = TextAlign.Center,
             color = if (selected) selectedColor else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
-                .heightIn(min = LabelHeight)
+                .height(LabelHeight)
                 .padding(top = 4.dp),
         )
     }

@@ -76,7 +76,7 @@ fun NavGraphSetup(
                         val route = when (option) {
                             NavOptions.HOME -> Routes.ExpensePresetRoute
                             NavOptions.LIST -> Routes.ExpensesRoute
-                            NavOptions.ANALYSIS -> Routes.AnalysisRoute
+                            NavOptions.ANALYSIS -> Routes.AnalysisRoute()
                             NavOptions.BUDGET -> Routes.BudgetRoute
                         }
                         navigateToTab(route)
@@ -152,8 +152,15 @@ fun NavGraphSetup(
                     val viewModel: ExpenseListViewModel = koinViewModel()
                     ExpenseListRoute(
                         viewModel = viewModel,
-                        onOpenAnalysis = {
-                            backStackEntry.ifResumed { navController.navigate(Routes.AnalysisRoute) }
+                        onOpenAnalysis = { granularity, endDate ->
+                            backStackEntry.ifResumed {
+                                navController.navigate(
+                                    Routes.AnalysisRoute(
+                                        fromGranularity = granularity.name,
+                                        fromEndDate = endDate.toString()
+                                    )
+                                )
+                            }
                         }
                     )
                 }

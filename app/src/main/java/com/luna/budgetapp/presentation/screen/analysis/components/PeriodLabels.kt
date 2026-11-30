@@ -24,6 +24,19 @@ fun barLabel(start: LocalDate, granularity: Granularity, locale: Locale): String
             else start.format(fmt("MMM", locale))
     }
 
+/** Label on the donut card and the Week bars: "26 Nov", "20–26 Nov" / "30 Nov–6 Dec", "November 2026". */
+fun cardPeriodLabel(period: PeriodTotal, granularity: Granularity, locale: Locale): String =
+    when (granularity) {
+        Granularity.DAY -> period.start.format(fmt("d MMM", locale))
+        Granularity.WEEK ->
+            if (period.start.month == period.end.month && period.start.year == period.end.year) {
+                "${period.start.dayOfMonth}\u2013${period.end.format(fmt("d MMM", locale))}"
+            } else {
+                "${period.start.format(fmt("d MMM", locale))}\u2013${period.end.format(fmt("d MMM", locale))}"
+            }
+        Granularity.MONTH -> period.start.format(fmt("MMMM yyyy", locale))
+    }
+
 fun summaryLabel(
     period: PeriodTotal,
     granularity: Granularity,

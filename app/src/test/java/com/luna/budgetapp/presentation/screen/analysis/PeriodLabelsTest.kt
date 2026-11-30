@@ -5,6 +5,7 @@ import com.luna.budgetapp.domain.model.Granularity
 import com.luna.budgetapp.domain.model.PeriodTotal
 import com.luna.budgetapp.presentation.screen.analysis.components.SummaryLabel
 import com.luna.budgetapp.presentation.screen.analysis.components.barLabel
+import com.luna.budgetapp.presentation.screen.analysis.components.cardPeriodLabel
 import com.luna.budgetapp.presentation.screen.analysis.components.summaryLabel
 import org.junit.Test
 import java.time.LocalDate
@@ -61,5 +62,25 @@ class PeriodLabelsTest {
     fun summary_pastMonth() {
         assertThat(summaryLabel(p("2026-10-01", "2026-10-31"), Granularity.MONTH, today, locale))
             .isEqualTo(SummaryLabel.Text("October 2026"))
+    }
+
+    @Test
+    fun cardPeriodLabel_day() {
+        assertThat(cardPeriodLabel(p("2026-11-26", "2026-11-26"), Granularity.DAY, Locale.ENGLISH)).isEqualTo("26 Nov")
+    }
+
+    @Test
+    fun cardPeriodLabel_week_sameMonth() {
+        assertThat(cardPeriodLabel(p("2026-11-20", "2026-11-26"), Granularity.WEEK, Locale.ENGLISH)).isEqualTo("20\u201326 Nov")
+    }
+
+    @Test
+    fun cardPeriodLabel_week_acrossMonths() {
+        assertThat(cardPeriodLabel(p("2026-11-30", "2026-12-06"), Granularity.WEEK, Locale.ENGLISH)).isEqualTo("30 Nov\u20136 Dec")
+    }
+
+    @Test
+    fun cardPeriodLabel_month() {
+        assertThat(cardPeriodLabel(p("2026-11-01", "2026-11-30"), Granularity.MONTH, Locale.ENGLISH)).isEqualTo("November 2026")
     }
 }

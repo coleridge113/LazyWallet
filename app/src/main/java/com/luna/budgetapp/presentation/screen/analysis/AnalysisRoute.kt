@@ -1,14 +1,16 @@
 package com.luna.budgetapp.presentation.screen.analysis
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,13 +41,18 @@ import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.domain.model.Granularity
 import com.luna.budgetapp.domain.model.PeriodChange
 import com.luna.budgetapp.domain.model.PeriodTotal
+import com.luna.budgetapp.presentation.screen.analysis.components.DonutCard
 import com.luna.budgetapp.presentation.screen.analysis.components.SpendingHistoryChart
 import com.luna.budgetapp.presentation.screen.analysis.components.SummaryLabel
+import com.luna.budgetapp.presentation.screen.analysis.components.cardPeriodLabel
 import com.luna.budgetapp.presentation.screen.analysis.components.summaryLabel
+import com.luna.budgetapp.presentation.screen.analysis.model.buildDonut
+import com.luna.budgetapp.presentation.screen.analysis.model.groupByDay
 import com.luna.budgetapp.presentation.screen.components.CategoryProfileSelectorDropdown
 import com.luna.budgetapp.presentation.screen.components.ErrorContent
-import com.luna.budgetapp.presentation.screen.components.ExpenseTable
 import com.luna.budgetapp.presentation.screen.components.LoadingContent
+import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseDayHeader
+import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseRow
 import com.luna.budgetapp.presentation.screen.utils.toPeso
 import com.luna.budgetapp.ui.theme.LazyWalletTheme
 import java.time.LocalDate
@@ -110,53 +117,78 @@ fun AnalysisContent(
 ) {
     val history = uiState.historyState
     val selected = history.selected
+    val locale = LocalConfiguration.current.locales[0]
+    // The list rows and day headers carry their own 16dp inset, so only the other items are padded here.
+    val edge = Modifier.padding(horizontal = 16.dp)
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)
     ) {
-        GranularityPicker(
-            selected = history.granularity,
-            onSelect = { onEvent(Event.SelectGranularity(it)) }
-        )
-
-        if (selected != null && history.today != null) {
-            SpendingSummary(
-                period = selected,
-                granularity = history.granularity,
-                today = history.today,
-                change = history.change
+        item(key = "granularity", contentType = "granularity") {
+            GranularityPicker(
+                selected = history.granularity,
+                onSelect = { onEvent(Event.SelectGranularity(it)) },
+                modifier = edge.padding(bottom = 16.dp)
             )
         }
-
-        SpendingHistoryChart(
-            periods = history.periods,
-            granularity = history.granularity,
-            selectedStart = selected?.start,
-            onSelect = { onEvent(Event.SelectPeriod(it)) },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        if (uiState.expensesState.filteredExpenses.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.analysis_no_spending),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+        if (selected != null && history.today != null) {
+            item(key = "summary", contentType = "summary") {
+                SpendingSummary(
+                    period = selected,
+                    granularity = history.granularity,
+                    today = history.today,
+                    change = history.change,
+                    modifier = edge.padding(bottom = 16.dp)
                 )
             }
-        } else {
-            ExpenseTable(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                expenses = uiState.expensesState.filteredExpenses
+        }
+        item(key = "history", contentType = "history") {
+            SpendingHistoryChart(
+                periods = history.periods,
+                granularity = history.granularity,
+                selectedStart = selected?.start,
+                onSelect = { onEvent(Event.SelectPeriod(it)) },
+                modifier = edge.padding(bottom = 16.dp)
             )
+        }
+        item(key = "donut", contentType = "donut") {
+            DonutCard(
+                state = uiState.donutState,
+                periodLabel = selected?.let { cardPeriodLabel(it, history.granularity, locale) },
+                onToggle = { onEvent(Event.ToggleDonutCategory(it)) },
+                onClear = { onEvent(Event.ClearDonutCategory) },
+                modifier = edge
+            )
+        }
+        if (uiState.dayGroups.isEmpty()) {
+            item(key = "empty", contentType = "empty") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.analysis_no_spending),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            uiState.dayGroups.forEach { group ->
+                item(key = "day-${group.date.toEpochDay()}", contentType = "dayHeader") {
+                    ExpenseDayHeader(
+                        date = group.date,
+                        total = group.total,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+                items(group.expenses, key = { "expense-${it.id}" }, contentType = { "expenseRow" }) { expense ->
+                    ExpenseRow(expense = expense)
+                }
+            }
         }
     }
 }
@@ -166,18 +198,22 @@ fun AnalysisContent(
 private fun GranularityPicker(
     selected: Granularity,
     onSelect: (Granularity) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val options = listOf(
         Granularity.DAY to R.string.analysis_day,
         Granularity.WEEK to R.string.analysis_week,
         Granularity.MONTH to R.string.analysis_month,
     )
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
         options.forEachIndexed { index, (granularity, label) ->
             SegmentedButton(
                 selected = granularity == selected,
                 onClick = { onSelect(granularity) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size)
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
+                )
             ) {
                 Text(stringResource(label))
             }
@@ -191,6 +227,7 @@ private fun SpendingSummary(
     granularity: Granularity,
     today: LocalDate,
     change: PeriodChange?,
+    modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val label = when (val l = summaryLabel(period, granularity, today, locale)) {
@@ -199,7 +236,7 @@ private fun SpendingSummary(
         SummaryLabel.ThisMonth -> stringResource(R.string.analysis_this_month)
         is SummaryLabel.Text -> l.value
     }
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
@@ -239,22 +276,26 @@ private fun changeText(change: PeriodChange): String {
 
 private fun previewState(): UiState.Success {
     val today = LocalDate.of(2026, 11, 26)
-    val periods = (6 downTo 0).map { i ->
-        val d = today.minusDays(i.toLong())
-        PeriodTotal(d, d, if (i % 3 == 0) 0L else 15000L * (7 - i))
+    val totals = listOf(270_000L, 310_000L, 288_000L, 325_000L, 434_000L, 255_000L)
+    val periods = totals.mapIndexed { i, total ->
+        val start = today.minusDays(6).minusWeeks((totals.size - 1 - i).toLong())
+        PeriodTotal(start, start.plusDays(6), total)
     }
     val expenses = listOf(
-        Expense(1L, "Coffee", 9000, Category.FOOD, "Expense", today.atTime(9, 0)),
-        Expense(2L, "Lunch", 15000, Category.FOOD, "Expense", today.atTime(12, 0)),
+        Expense(1L, "Lunch", 25_000, Category.FOOD, "Expense", today.atTime(12, 30)),
+        Expense(2L, "Lunch", 19_000, Category.FOOD, "Expense", today.minusDays(1).atTime(12, 10)),
+        Expense(3L, "Lunch", 20_000, Category.FOOD, "Expense", today.minusDays(2).atTime(12, 15)),
     )
     return UiState.Success(
         historyState = HistoryState(
+            granularity = Granularity.WEEK,
             periods = periods,
             selected = periods.last(),
-            change = PeriodChange(12000, 15.0),
+            change = PeriodChange(-179_000, -41.2),
             today = today
         ),
-        expensesState = ExpensesState(filteredExpenses = expenses)
+        donutState = buildDonut(expenses, null),
+        dayGroups = groupByDay(expenses, null)
     )
 }
 
