@@ -10,6 +10,8 @@ import com.luna.budgetapp.domain.usecase.ExpenseUseCases
 import com.luna.budgetapp.domain.usecase.ProfileUseCases
 import com.luna.budgetapp.domain.utils.change
 import com.luna.budgetapp.domain.utils.periodStart
+import com.luna.budgetapp.presentation.screen.analysis.model.buildDonut
+import com.luna.budgetapp.presentation.screen.analysis.model.groupByDay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -25,8 +27,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.luna.budgetapp.presentation.screen.analysis.model.buildDonut
-import com.luna.budgetapp.presentation.screen.analysis.model.groupByDay
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -122,7 +122,10 @@ class AnalysisViewModel(
     private val _successState = combine(
         _historyState, _categoryProfileState, _donutCategory
     ) { historyState, profileState, donutCategory ->
-        Triple(historyState, profileState, donutCategory)
+        // A selection the active profile no longer includes is dropped here, so no emission shows it.
+        val effective = donutCategory?.takeIf { it.name in profileState.activeCategories }
+        if (donutCategory != null && effective == null) setDonutCategory(null)
+        Triple(historyState, profileState, effective)
     }.flatMapLatest { (historyState, profileState, donutCategory) ->
         val selected = historyState.selected
         val expenses = if (selected == null) {
@@ -142,15 +145,6 @@ class AnalysisViewModel(
                 donutState = buildDonut(list, donutCategory),
                 dayGroups = groupByDay(list, donutCategory)
             )
-        }
-    }
-
-    init {
-        viewModelScope.launch {
-            _categoryProfileState.collect { profile ->
-                val selected = _donutCategory.value
-                if (selected != null && selected.name !in profile.activeCategories) setDonutCategory(null)
-            }
         }
     }
 

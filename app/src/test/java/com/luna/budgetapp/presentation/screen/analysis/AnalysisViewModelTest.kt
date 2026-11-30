@@ -9,7 +9,6 @@ import com.luna.budgetapp.domain.model.CategoryFilter
 import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.domain.model.Granularity
 import com.luna.budgetapp.domain.model.PeriodChange
-import com.luna.budgetapp.presentation.screen.analysis.model.CategorySlice
 import com.luna.budgetapp.domain.repository.FakeCategoryRepository
 import com.luna.budgetapp.domain.repository.FakeExpenseRepository
 import com.luna.budgetapp.domain.repository.FakeSettingsRepository
@@ -25,6 +24,7 @@ import com.luna.budgetapp.domain.usecase.expense.GetExpensesByDateRangeUseCase
 import com.luna.budgetapp.domain.usecase.expense.ObserveSpendingHistoryUseCase
 import com.luna.budgetapp.domain.usecase.settings.GetActiveCategoryProfileUseCase
 import com.luna.budgetapp.domain.usecase.settings.SetActiveCategoryProfileUseCase
+import com.luna.budgetapp.presentation.screen.analysis.model.CategorySlice
 import io.mockk.mockk
 import java.time.Instant
 import java.time.LocalDate
@@ -245,13 +245,6 @@ class AnalysisViewModelTest {
 
     private fun TestScope.started(vm: AnalysisViewModel) = backgroundScope.launch { vm.uiState.collect {} }
 
-    private suspend fun seedMixed() = seed(
-        expense(1, 4000, d(26), Category.FOOD),
-        expense(2, 6000, d(26), Category.COMMUTE),
-        expense(3, 3000, d(25), Category.FOOD),
-        expense(4, 2000, d(24), Category.COMMUTE),
-    )
-
     @Test
     fun `toggle selects and narrows day groups`() = runTest {
         seed(
@@ -323,6 +316,12 @@ class AnalysisViewModelTest {
         runCurrent()
         vm.onEvent(Event.ToggleDonutCategory(Category.FOOD))
         runCurrent()
+        val seen = mutableListOf<Category?>()
+        backgroundScope.launch {
+            vm.uiState.collect { (it as? UiState.Success)?.let { s -> seen += s.donutState.selected } }
+        }
+        runCurrent()
+        seen.clear()
         categoryRepo.saveProfile(
             Category.entries.map { CategoryFilter("NoFood", it, it != Category.FOOD) }
         )
@@ -330,6 +329,7 @@ class AnalysisViewModelTest {
         val state = success(vm)
         assertThat(state.donutState.selected).isNull()
         assertThat(handle.get<String>("donut_category")).isNull()
+        assertThat(seen).doesNotContain(Category.FOOD)
     }
 
     @Test
@@ -411,5 +411,15 @@ class AnalysisViewModelTest {
         val state = success(vm)
         assertThat(state.historyState.granularity).isEqualTo(Granularity.DAY)
         assertThat(state.historyState.selected?.start).isEqualTo(d(26))
+    }
+
+    @Test
+    fun `profile read error shows error state`() = runTest {
+        seed(expense(1, 4000, d(26)))
+        val vm = newViewModel()
+        categoryRepo.shouldThrow = true
+        started(vm)
+        runCurrent()
+        assertThat(vm.uiState.value).isInstanceOf(UiState.Error::class.java)
     }
 }
