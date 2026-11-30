@@ -4,6 +4,7 @@ Finished features, newest first.
 
 | ID | Feature | Done | Spec | Plan | Merge |
 |---|---|---|---|---|---|
+| F16 | UI rebuild: Expenses screen (grouped timeline + filter chips + filter dialog restyle) | 2026-11-30 | [design](../docs/superpowers/specs/2026-11-29-expenses-redesign-design.md) | [plan](../docs/superpowers/plans/2026-11-29-expenses-redesign.md) | PR #15 merged 2026-11-30 (`a1e486d`) |
 | F14 | UI rebuild: Budget outlook heat grid + expanding day details + outlook sheet | 2026-11-26 | [design](../docs/superpowers/specs/2026-11-26-budget-heat-grid-design.md) | [plan](../docs/superpowers/plans/2026-11-26-budget-heat-grid.md) | PR #14 merged 2026-11-26 (`b828ea5`) |
 | F15 | Reorder presets by long-press drag | 2026-11-26 | [design](../docs/superpowers/specs/2026-11-26-preset-reorder-design.md) | [plan](../docs/superpowers/plans/2026-11-26-preset-reorder.md) | PR #13 merged 2026-11-26 (`a575fe5`) |
 | F13 | UI rebuild: ExpensePreset screen | 2026-11-26 | [design](../docs/superpowers/specs/2026-11-26-expensepreset-redesign-design.md) | [plan](../docs/superpowers/plans/2026-11-26-expensepreset-redesign.md) | PR #13 merged 2026-11-26 (`a575fe5`) |
