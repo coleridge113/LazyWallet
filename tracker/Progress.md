@@ -4,6 +4,7 @@ What each session did, newest first.
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-11-30 | P39 | Fixed: category profile save/delete no longer wait for the Firestore commit. 179/179 tests, build ok; not device-tested. Added P40. Uncommitted. |
 | 2026-11-30 | F16 | Done: PR #15 merged (`a1e486d`). Device checklist not confirmed. Added P39 (offline chip tap waits on Firestore commit), unreproduced. |
 | 2026-11-30 | F16 | Pushed `feat/expenses-redesign`; PR #15 opened. Not device-tested, not merged. |
 | 2026-11-29 | F16 | Build finished on `feat/expenses-redesign` (5 tasks + final-review fix wave, 177 tests passing, assembleDebug OK). Not device-tested, not pushed. Parked Retry/paging gap as P37; nits as P38. |
