@@ -48,11 +48,11 @@ import com.luna.budgetapp.presentation.screen.analysis.components.cardPeriodLabe
 import com.luna.budgetapp.presentation.screen.analysis.components.summaryLabel
 import com.luna.budgetapp.presentation.screen.analysis.model.buildDonut
 import com.luna.budgetapp.presentation.screen.analysis.model.groupByDay
-import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseDayHeader
-import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseRow
 import com.luna.budgetapp.presentation.screen.components.CategoryProfileSelectorDropdown
 import com.luna.budgetapp.presentation.screen.components.ErrorContent
 import com.luna.budgetapp.presentation.screen.components.LoadingContent
+import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseDayHeader
+import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseRow
 import com.luna.budgetapp.presentation.screen.utils.toPeso
 import com.luna.budgetapp.ui.theme.LazyWalletTheme
 import java.time.LocalDate
@@ -125,7 +125,7 @@ fun AnalysisContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)
     ) {
-        item(key = "granularity") {
+        item(key = "granularity", contentType = "granularity") {
             GranularityPicker(
                 selected = history.granularity,
                 onSelect = { onEvent(Event.SelectGranularity(it)) },
@@ -133,7 +133,7 @@ fun AnalysisContent(
             )
         }
         if (selected != null && history.today != null) {
-            item(key = "summary") {
+            item(key = "summary", contentType = "summary") {
                 SpendingSummary(
                     period = selected,
                     granularity = history.granularity,
@@ -143,7 +143,7 @@ fun AnalysisContent(
                 )
             }
         }
-        item(key = "history") {
+        item(key = "history", contentType = "history") {
             SpendingHistoryChart(
                 periods = history.periods,
                 granularity = history.granularity,
@@ -152,7 +152,7 @@ fun AnalysisContent(
                 modifier = edge.padding(bottom = 16.dp)
             )
         }
-        item(key = "donut") {
+        item(key = "donut", contentType = "donut") {
             DonutCard(
                 state = uiState.donutState,
                 periodLabel = selected?.let { cardPeriodLabel(it, history.granularity, locale) },
@@ -162,7 +162,7 @@ fun AnalysisContent(
             )
         }
         if (uiState.dayGroups.isEmpty()) {
-            item(key = "empty") {
+            item(key = "empty", contentType = "empty") {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -178,14 +178,14 @@ fun AnalysisContent(
             }
         } else {
             uiState.dayGroups.forEach { group ->
-                item(key = "day-${group.date.toEpochDay()}") {
+                item(key = "day-${group.date.toEpochDay()}", contentType = "dayHeader") {
                     ExpenseDayHeader(
                         date = group.date,
                         total = group.total,
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
-                items(group.expenses, key = { "expense-${it.id}" }) { expense ->
+                items(group.expenses, key = { "expense-${it.id}" }, contentType = { "expenseRow" }) { expense ->
                     ExpenseRow(expense = expense)
                 }
             }

@@ -83,7 +83,7 @@ fun DonutCard(
                 onToggle = onToggle,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
-            if (state.periodTotal > 0 && state.slices.isNotEmpty()) {
+            if (showLegend(state)) {
                 Spacer(Modifier.size(16.dp))
                 DonutLegend(state = state, onToggle = onToggle)
             }
@@ -110,6 +110,9 @@ fun DonutCard(
         }
     }
 }
+
+/** An empty period with a kept selection still lists that category (₱0, 0%) so it can be cleared. */
+internal fun showLegend(state: DonutState): Boolean = state.slices.isNotEmpty()
 
 @Composable
 private fun Donut(
@@ -348,6 +351,17 @@ private fun DonutCardZeroSelectedPreview() {
     LazyWalletTheme {
         DonutCard(
             DonutState(255_000, previewSlices + CategorySlice(Category.BILLS, 0, 0), Category.BILLS),
+            "This week", {}, {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DonutCardEmptyKeptSelectionPreview() {
+    LazyWalletTheme {
+        DonutCard(
+            DonutState(0, listOf(CategorySlice(Category.FOOD, 0, 0)), Category.FOOD),
             "This week", {}, {}
         )
     }
