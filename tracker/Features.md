@@ -11,6 +11,8 @@ Open features, one row each. Design lives in the linked spec, the build steps in
 | F07 | Adaptive layouts | Later | – | – | Only if tablets/landscape matter |
 | F09 | Guest to account upgrade (Cloud Sync page) | Idea | – | – | Brainstorm spec (direction agreed 2026-11-25) |
 | F11 | Write-failure feedback | Idea | – | – | Your call: snackbar vs dialog for failed saves/deletes (ties to P18/F05); then brainstorm |
+| F16 | UI rebuild: Expenses screen (grouped timeline + filter chips + filter dialog restyle) | Building | [design](../docs/superpowers/specs/2026-11-29-expenses-redesign-design.md) | [plan](../docs/superpowers/plans/2026-11-29-expenses-redesign.md) | [PR #15](https://github.com/coleridge113/LazyWallet/pull/15) open (all reviews done; P37 parked). Next: device check, then merge |
+| F17 | UI rebuild: Analysis screen (donut card + filtered day-grouped list + entry from Expenses) | Idea | – | – | Brainstorm after F16 (needs F16's shared category pieces) |
 
 New features get the next F ID. Seed notes are folded into the spec by brainstorming, then deleted here. Done rows move to Features-done.md.
 
@@ -69,3 +71,30 @@ New features get the next F ID. Seed notes are folded into the spec by brainstor
 - Auth already uses `DialogState.ErrorMessage`, so two error mechanisms exist. Google's guidance: transient errors as a `userMessage` in state that the UI shows (usually a snackbar) and acknowledges (https://developer.android.com/topic/architecture/ui-layer/events).
 - Open for the spec: snackbar vs dialog, keep form open on failure with `isSaving`, shared shape across screens, strings via P23 pattern.
 - Sign-out failure (F02 final review 2026-11-26): `signOutUser` now catches and logs, but the confirm dialog stays open with no feedback; `SignOutUseCase` calls `auth.signOut()` before `clearAllTables()`, so a failed clear leaves the user signed out of Firebase with local data still shown. Include in the same write-failure pattern.
+
+### F16 seed notes (redesign brief 2026-11-29)
+
+- Sources: `docs/screens/redesign/LAZY_WALLET_REDESIGN_EXPENSES_ANALYSIS.md` (§0–3, §6) and mockups `docs/screens/redesign/expenses/expenses-alt-a/` ("Alt A · Grouped timeline") and `expenses-alt-a-category-dialog/` (filter profiles dialog). Git-ignored; don't commit. The brief wins on layout/behaviour; the code wins on data model/architecture.
+- Layout: top bar (title "Expenses"; search, `bar_chart` → Analysis, `DateRangeSelector` dropdown) → summary (range total + "<range> · <n> expenses") → chip row → day-grouped list. No FAB, no donut.
+- Search: icon swaps the top bar for an inline field with close; keep `SearchQueryChanged` logic and empty-state texts; delete `ExpandableSearchFab`.
+- Chip row (`LazyRow`): profile chip first (tune icon, profile name/"Custom", opens dialog), then one multi-select chip per category with spend (dot, name, amount). Toggling a chip → profile "Custom". Chips and dialog share the VM's `CategoryProfileState`.
+- List: sticky day headers ("Thu, 26 Nov" + day total), 56dp rows with 48dp category icon circle, name, time, amount; keep `SwipeableTableItem` edit/delete + existing dialogs.
+- Dialog restyle (`CategoryFilterDialog` in `components/CategoryFilter.kt`): profile selector on top + divider, 11 categories in 2 columns, checkbox `primary`/`onPrimary` instead of `MaterialBlue` (only here; check other callers first), Cancel / Apply / Save (Save filled, only while Custom).
+- Remove from Expenses: `ExpenseChart` donut + legend, legend-tap → dialog, `ResetCategoryFilters` center tap (the donut moves to Analysis in F17).
+- **Brief vs code (code wins):**
+  - Category colours already exist: `CategoryOptions.chartColor` (`presentation/model/CategoryUi.kt`) + `Category.tileColor()` (internal in `expensepreset/components/LastLoggedStrip.kt`). The brief's 7 hexes match them; House/Personal/Leisure already have distinct colours (LightAqua/LightPurple/LightBlue), so keep them rather than the brief's grey. Promote `tileColor()` to a shared place and add a shared `CategoryIconCircle` (35% bg, full-colour icon) instead of a new `CategoryColors.kt`. Commute keeps its current colour (= primary), decided 2026-11-29.
+  - `Expense.date` is already `LocalDateTime`, so row times need no `createdAt` column or Room migration.
+  - The list is Paging 3 (`expensesPagingFlow`): day headers via `insertSeparators`; day totals can come from F14's `ObserveAllDailyTotalsUseCase` (or a range query); per-category range totals for chips probably exist via `ChartDataState`.
+  - Branch from fresh `master` (`feat/expenses-redesign`), not `feat/outlook-arc`. Usual superpowers flow, not the brief's step/commit rules.
+- Overlap: real top bar here is part of F05/P16 for this screen only; note in F05 when done.
+
+### F17 seed notes (redesign brief 2026-11-29)
+
+- Sources: same brief (§4–6) and mockup `docs/screens/redesign/analysis/analysis-with-donut/` ("Analysis · with donut").
+- Order (one scrolling `LazyColumn`, no bottom nav): back → Day/Week/Month segmented (selected = primary @20%, set locally) → summary (unchanged) → bar history (single colour: unselected `onSurfaceVariant` @35%, selected primary; keep dashed average; week labels may wrap) → donut card → day-grouped read-only list.
+- Donut card: primary @10%, radius 16; period label top-left, "Clear" top-right only while selected. Donut ~200dp, stroke 24dp, 2° gaps, from −90°, for the selected bar's period; selected slice 30dp stroke, others 45% alpha. Centre: "Total" + total, or icon + amount + "<Category> · <pct>%". Legend: 2-column grid, `CategoryIconCircle` 28dp, name, amount + %. Single-select via legend tap or slice tap (`pointerInput` + angle maths). Adapt drawing from `expenselist/components/ExpenseChart.kt`.
+- List: selected period's expenses filtered by donut selection, grouped like F16's list (reuse its row/header composables), no swipe/dialogs.
+- Entry from Expenses: `Routes.AnalysisRoute` is a `data object` today; give it optional args (granularity, end date), read via `SavedStateHandle`. No args → Day, today.
+- **Category filter, decided 2026-11-29 (two layers):** the active category profile is saved globally and shared by Expenses and Analysis (`profileUseCases.observeCategoryProfileState` / `setActiveCategoryProfile`; Custom is saved as a profile named `CUSTOM`), so categories already carry over with no nav args. It stays the outer filter: the donut, legend and list show only its categories. The donut selection is single-select, local to Analysis (VM/SavedStateHandle, not persisted), narrows the list, and never changes the shared profile. The brief's "one carried category → pre-select / several → filter" collapses into this. Keep the existing `CategoryProfileSelectorDropdown` in the Analysis top bar.
+- So nav args only carry the range: granularity + end date (Today→Day, Week→Week, Month→Month, Custom→Day; select the bar containing the end date).
+- Depends on F16 (shared `CategoryIconCircle`, colour helper, grouped list pieces). Decided 2026-11-29: F16 removes the donut from Expenses; F17 builds the new one on Analysis (a gap between the two is accepted).

@@ -23,6 +23,9 @@ import com.luna.budgetapp.domain.repository.SettingsRepository
 import com.luna.budgetapp.domain.usecase.AuthUseCases
 import com.luna.budgetapp.domain.usecase.ExpenseUseCases
 import com.luna.budgetapp.domain.usecase.expense.ObserveAllDailyTotalsUseCase
+import com.luna.budgetapp.domain.usecase.expense.ObserveCategoryTotalsMatchingUseCase
+import com.luna.budgetapp.domain.usecase.expense.ObserveDailyTotalsInRangeUseCase
+import com.luna.budgetapp.domain.usecase.expense.ObserveExpenseSummaryUseCase
 import com.luna.budgetapp.domain.usecase.expense.ObserveSpendingHistoryUseCase
 import com.luna.budgetapp.domain.usecase.PresetUseCases
 import com.luna.budgetapp.domain.usecase.ProfileUseCases
@@ -192,6 +195,9 @@ val appModule = module {
     factoryOf(::GetCategoryTotalsByDateRange)
     factoryOf(::ObserveSpendingHistoryUseCase)
     factoryOf(::ObserveAllDailyTotalsUseCase)
+    factoryOf(::ObserveExpenseSummaryUseCase)
+    factoryOf(::ObserveDailyTotalsInRangeUseCase)
+    factoryOf(::ObserveCategoryTotalsMatchingUseCase)
     factoryOf(::AddExpensePresetUseCase)
     factoryOf(::UpdateExpensePresetUseCase)
     factoryOf(::ReorderExpensePresetsUseCase)

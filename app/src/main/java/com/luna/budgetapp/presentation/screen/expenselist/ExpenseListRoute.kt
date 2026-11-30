@@ -1,31 +1,12 @@
 package com.luna.budgetapp.presentation.screen.expenselist
 
-import com.luna.budgetapp.presentation.screen.components.LoadingContent
-import com.luna.budgetapp.presentation.screen.components.ErrorContent
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fitInside
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,42 +14,30 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.runtime.remember
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.AndroidUiModes
-import androidx.compose.ui.tooling.preview.Devices
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.luna.budgetapp.R
 import com.luna.budgetapp.domain.model.DateFilter
-import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.presentation.screen.components.CategoryFilterDialog
 import com.luna.budgetapp.presentation.screen.components.ConfirmationDialog
 import com.luna.budgetapp.presentation.screen.components.DateRangePickerDialog
-import com.luna.budgetapp.presentation.screen.components.DateRangeSelectorDropdown
-import com.luna.budgetapp.presentation.screen.expenselist.components.ExpandableSearchFab
-import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseChart
+import com.luna.budgetapp.presentation.screen.components.ErrorContent
+import com.luna.budgetapp.presentation.screen.components.LoadingContent
+import com.luna.budgetapp.presentation.screen.expenselist.components.CategoryChipRow
+import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseDayList
 import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseForm
-import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseTable
-import com.luna.budgetapp.ui.theme.LazyWalletTheme
+import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseSummaryHeader
+import com.luna.budgetapp.presentation.screen.expenselist.components.ExpensesTopBar
+import com.luna.budgetapp.presentation.screen.expenselist.model.ExpenseListItem
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ExpenseListRoute(
     viewModel: ExpenseListViewModel,
     onOpenAnalysis: () -> Unit
 ) {
-
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val expenses = viewModel.expensesPagingFlow.collectAsLazyPagingItems()
@@ -82,70 +51,25 @@ fun ExpenseListRoute(
             onRetry = { viewModel.onEvent(Event.Retry) }
         )
         is UiState.Success -> {
-            val imeVisible = WindowInsets.isImeVisible
-            val fabBottomPadding by animateDpAsState(
-                targetValue = if (imeVisible) 16.dp else 72.dp,
-                label = "searchFabBottomPadding"
-            )
-            val focusManager = LocalFocusManager.current
-            // Plain holders (not state): only read inside the pointer handler.
-            val rootCoords = remember { arrayOfNulls<LayoutCoordinates>(1) }
-            val fabCoords = remember { arrayOfNulls<LayoutCoordinates>(1) }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .onGloballyPositioned { rootCoords[0] = it }
-                    .pointerInput(Unit) {
-                        // Observe taps without consuming so children still get them.
-                        awaitEachGesture {
-                            val down = awaitFirstDown(
-                                requireUnconsumed = false,
-                                pass = PointerEventPass.Initial
-                            )
-                            val root = rootCoords[0]
-                            val fab = fabCoords[0]
-                            val insideFab = if (
-                                root != null && root.isAttached && fab != null && fab.isAttached
-                            ) {
-                                root.localBoundingBoxOf(fab).contains(down.position)
-                            } else {
-                                false
-                            }
-                            if (!insideFab) focusManager.clearFocus()
-                        }
-                    }
-            ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                TopAppBar(
-                    modifier = Modifier,
-                    title = {},
-                    windowInsets = WindowInsets(0, 0, 0, 0),
-                    actions = {
-                        IconButton(onClick = onOpenAnalysis) {
-                            Icon(
-                                imageVector = Icons.Filled.BarChart,
-                                contentDescription = stringResource(R.string.cd_open_analysis)
-                            )
+                ExpensesTopBar(
+                    dateFilter = state.dateState.dateFilter,
+                    query = searchQuery,
+                    onQueryChange = { viewModel.onEvent(Event.SearchQueryChanged(it)) },
+                    onOpenAnalysis = onOpenAnalysis,
+                    onSelectDateFilter = {
+                        when (it) {
+                            DateFilter.Daily,
+                            DateFilter.Weekly,
+                            DateFilter.Monthly -> viewModel.onEvent(Event.SelectDateRange(it))
+                            else -> showCalendar = true
                         }
-                        DateRangeSelectorDropdown(
-                            selected = state.dateState.dateFilter,
-                            onSelectedChange = {
-                                when (it) {
-                                    DateFilter.Daily,
-                                    DateFilter.Weekly,
-                                    DateFilter.Monthly -> viewModel.onEvent(Event.SelectDateRange(it))
-                                    else -> showCalendar = true
-                                }
-                            }
-                        )
                     }
                 )
-
                 ExpenseListContent(
-                    modifier = Modifier,
+                    modifier = Modifier.weight(1f),
                     uiState = state,
                     onEvent = viewModel::onEvent,
-                    totalAmount = state.expensesState.totalAmount,
                     expenses = expenses,
                     searchQuery = searchQuery,
                     showCalendar = showCalendar,
@@ -154,16 +78,6 @@ fun ExpenseListRoute(
                     onShowCategoryFilter = { showCategoryFilter = true },
                     onDismissCategoryFilter = { showCategoryFilter = false }
                 )
-            }
-            ExpandableSearchFab(
-                query = searchQuery,
-                onQueryChange = { viewModel.onEvent(Event.SearchQueryChanged(it)) },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(start = 16.dp, end = 16.dp, bottom = fabBottomPadding)
-                    .imePadding(),
-                onPositioned = { fabCoords[0] = it }
-            )
             }
         }
     }
@@ -174,8 +88,7 @@ fun ExpenseListContent(
     modifier: Modifier,
     uiState: UiState.Success,
     onEvent: (Event) -> Unit,
-    totalAmount: Long,
-    expenses: LazyPagingItems<Expense>,
+    expenses: LazyPagingItems<ExpenseListItem>,
     searchQuery: String,
     showCalendar: Boolean,
     onDismissCalendar: () -> Unit,
@@ -183,18 +96,19 @@ fun ExpenseListContent(
     onShowCategoryFilter: () -> Unit,
     onDismissCategoryFilter: () -> Unit
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.fillMaxSize()
-            .padding(16.dp)
-    ) {
-        ExpenseChart(
-            chartDataList = uiState.chartDataState.chartDataList,
-            totalAmount = totalAmount,
-            showDialog = onShowCategoryFilter,
-            onClickCenter = { onEvent(Event.ResetCategoryFilters) }
+    Column(modifier = modifier.fillMaxSize()) {
+        ExpenseSummaryHeader(
+            totalAmount = uiState.expensesState.totalAmount,
+            count = uiState.expensesState.count,
+            dateFilter = uiState.dateState.dateFilter
         )
-        Spacer(modifier = Modifier.height(48.dp))
+        CategoryChipRow(
+            profileName = uiState.categoryPreview?.profileName
+                ?: uiState.categoryProfileState.activeProfile,
+            chips = uiState.categoryChips,
+            onOpenProfile = onShowCategoryFilter,
+            onToggle = { onEvent(Event.ToggleCategoryChip(it)) }
+        )
         when {
             expenses.itemCount <= 0 -> {
                 Box(
@@ -207,14 +121,16 @@ fun ExpenseListContent(
                         } else {
                             stringResource(R.string.no_expenses_match_query, searchQuery.trim())
                         },
+                        style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 48.dp)
                     )
                 }
             }
             else -> {
-                ExpenseTable(
-                    modifier = Modifier,
-                    expenses = expenses,
+                ExpenseDayList(
+                    modifier = Modifier.padding(top = 4.dp),
+                    items = expenses,
+                    dayTotals = uiState.dayTotals,
                     onEdit = { onEvent(Event.ShowExpenseForm(it)) },
                     onDelete = { onEvent(Event.ShowDeleteConfirmationDialog(it.id!!)) },
                     contentPadding = PaddingValues(bottom = 80.dp)
@@ -278,25 +194,6 @@ fun ExpenseListContent(
                 )
 
             else -> {}
-        }
-    }
-}
-
-@Preview(
-    showSystemUi = true,
-    device = Devices.PIXEL_7,
-    uiMode = AndroidUiModes.UI_MODE_NIGHT_NO
-)
-@Composable
-private fun ExpenseListContentPreviewLight() {
-    val successState = UiState.Success()
-
-    LazyWalletTheme {
-        Surface(
-            color = MaterialTheme.colorScheme.background
-        ) {
-            // Preview simplified to avoid paging data issues
-            Text("Preview of ExpenseListContent")
         }
     }
 }

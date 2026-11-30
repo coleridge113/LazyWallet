@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Money
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.ui.icons.BillsIcon
 import com.luna.budgetapp.ui.theme.BeverageChartColor
 import com.luna.budgetapp.ui.theme.BillsChartColor
@@ -42,3 +43,7 @@ enum class CategoryOptions(
     LEISURE(Icons.Default.CreditCard, LeisureChartColor),
     OTHERS(Icons.Default.Money, OthersChartColor)
 }
+
+fun Category.color(): Color = CategoryOptions.valueOf(name).chartColor
+
+fun Category.icon(): ImageVector = CategoryOptions.valueOf(name).icon

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import com.luna.budgetapp.common.Constants.ALL
 import com.luna.budgetapp.common.Constants.CUSTOM
 import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.domain.model.CategoryFilter
@@ -16,7 +17,11 @@ import com.luna.budgetapp.domain.usecase.ExpenseUseCases
 import com.luna.budgetapp.domain.usecase.ProfileUseCases
 import com.luna.budgetapp.domain.utils.parseAmountExpression
 import com.luna.budgetapp.domain.utils.toCategoryMap
-import com.luna.budgetapp.presentation.model.ChartData
+import com.luna.budgetapp.presentation.screen.expenselist.model.CategoryChip
+import com.luna.budgetapp.presentation.screen.expenselist.model.ExpenseListItem
+import com.luna.budgetapp.presentation.screen.expenselist.model.buildCategoryChips
+import com.luna.budgetapp.presentation.screen.expenselist.model.toggle
+import com.luna.budgetapp.presentation.screen.expenselist.model.withDayHeaders
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -28,12 +33,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 private const val KEY_SEARCH_QUERY = "search_query"
@@ -70,57 +81,57 @@ class ExpenseListViewModel(
 
     // Hot copy for the paging flow only; a failure is swallowed here (it must not crash viewModelScope)
     // and the screen shows the error through uiState instead.
-    private val _categoryProfileState = _categoryProfileFlow
+    private val _categoryProfileState: StateFlow<CategoryProfileState?> = _categoryProfileFlow
         .catch { e -> if (e is CancellationException) throw e }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = CategoryProfileState()
+            initialValue = null
         )
 
-    private val _expensesState: Flow<ExpensesState> = combine(
+    /** One debounced query shared by paging, summary, day totals and chips so all numbers agree. */
+    private val _debouncedQuery: Flow<String> = flow {
+        // Emit the current query at once so the first load is not held back by the debounce.
+        emit(_searchQuery.value)
+        emitAll(_searchQuery.debounce(300))
+    }.distinctUntilChanged()
+
+    /** Date range, active categories and query: the key every range-based number is built on. */
+    private val _filters = combine(
         _dateState,
-        _categoryProfileFlow
-    ) { dateState, categoryProfileState ->
-        dateState to categoryProfileState
+        _categoryProfileFlow,
+        _debouncedQuery
+    ) { dateState, categoryProfileState, query ->
+        Triple(dateState, categoryProfileState, query)
     }
-        .flatMapLatest { (dateState, categoryProfileState) ->
+
+    private val _expensesState: Flow<ExpensesState> = _filters
+        .flatMapLatest { (dateState, categoryProfileState, query) ->
             val (start, end) = dateState.dateRange
-            expenseUseCases.getTotalAmountByDateRange(
+            expenseUseCases.observeExpenseSummary(
                 categories = categoryProfileState.activeCategories,
                 start = start,
-                end = end
-            ).map { amount ->
-                ExpensesState(
-                    totalAmount = amount
-                )
-            }
+                end = end,
+                query = query
+            ).map { ExpensesState(totalAmount = it.total, count = it.count) }
         }
 
-    private val _chartDataState: Flow<ChartDataState> = combine(
-        _dateState,
-        _categoryProfileFlow
-    ) { dateState, categoryProfileState ->
-        dateState.dateRange to categoryProfileState.activeCategories
-    }
-        .flatMapLatest { (dateRange, activeCategories) ->
-            val (start, end) = dateRange
-            expenseUseCases.getCategoryTotalsByDateRange(
-                categories = activeCategories,
-                start = start,
-                end
-            ).map { data ->
-                val chartDataList = data.map { (category, total) ->
-                    ChartData(
-                        category = category,
-                        subtotal = total
-                    )
-                }
+    private val _categoryChips: Flow<List<CategoryChip>> = _filters
+        .flatMapLatest { (dateState, categoryProfileState, query) ->
+            val (start, end) = dateState.dateRange
+            expenseUseCases.observeCategoryTotalsMatching(start, end, query)
+                .map { totals -> buildCategoryChips(totals, categoryProfileState) }
+        }
 
-                ChartDataState(
-                    chartDataList = chartDataList
-                )
-            }
+    private val _dayTotals: Flow<Map<LocalDate, Long>> = _filters
+        .flatMapLatest { (dateState, categoryProfileState, query) ->
+            val (start, end) = dateState.dateRange
+            expenseUseCases.observeDailyTotalsInRange(
+                categories = categoryProfileState.activeCategories,
+                start = start,
+                end = end,
+                query = query
+            ).map { totals -> totals.associate { it.date to it.total } }
         }
 
     private val _successState = combine(
@@ -128,22 +139,27 @@ class ExpenseListViewModel(
         _categoryPreview,
         _dateState,
         _categoryProfileFlow,
-        _chartDataState,
-        _expensesState
+        _expensesState,
+        _categoryChips,
+        _dayTotals
     ) { values ->
         val dialogState = values[0] as DialogState?
         val categoryPreview = values[1] as CategoryProfilePreview?
         val dateState = values[2] as DateState
         val categoryProfileState = values[3] as CategoryProfileState
-        val chartDataState = values[4] as ChartDataState
-        val expensesState = values[5] as ExpensesState
+        val expensesState = values[4] as ExpensesState
+        @Suppress("UNCHECKED_CAST")
+        val categoryChips = values[5] as List<CategoryChip>
+        @Suppress("UNCHECKED_CAST")
+        val dayTotals = values[6] as Map<LocalDate, Long>
         UiState.Success(
             dialogState = dialogState,
             categoryPreview = categoryPreview,
             dateState = dateState,
             categoryProfileState = categoryProfileState,
-            chartDataState = chartDataState,
-            expensesState = expensesState
+            expensesState = expensesState,
+            categoryChips = categoryChips,
+            dayTotals = dayTotals
         )
     }
 
@@ -166,7 +182,7 @@ class ExpenseListViewModel(
         when (event) {
             Event.DismissDialog -> dismissDialog()
             Event.Retry -> _retryTrigger.update { it + 1 }
-            Event.ResetCategoryFilters -> resetCategoryFilters()
+            is Event.ToggleCategoryChip -> toggleCategoryChip(event.category)
             is Event.ShowExpenseForm -> showExpenseForm(event.selectedExpense)
             is Event.EditExpense -> editExpense(event.expenseId, event.type, event.amount, event.date)
             is Event.DeleteExpense -> deleteExpense(event.expenseId)
@@ -181,13 +197,17 @@ class ExpenseListViewModel(
         }
     }
 
-    val expensesPagingFlow: Flow<PagingData<Expense>> = combine(
-        _dateState,
-        _categoryProfileState,
-        _searchQuery.debounce(300).distinctUntilChanged()
-    ) { dateState, categoryProfileState, query ->
-        Triple(dateState, categoryProfileState, query)
-    }
+    // Waits for the real profile (no all-categories first page) and restarts on Retry.
+    val expensesPagingFlow: Flow<PagingData<ExpenseListItem>> = _retryTrigger
+        .flatMapLatest {
+            combine(
+                _dateState,
+                _categoryProfileState.filterNotNull(),
+                _debouncedQuery
+            ) { dateState, categoryProfileState, query ->
+                Triple(dateState, categoryProfileState, query)
+            }
+        }
         .flatMapLatest { (dateState, categoryProfileState, query) ->
             val (start, end) = dateState.dateRange
             expenseUseCases.getPagingExpensesByDateRange(
@@ -195,7 +215,7 @@ class ExpenseListViewModel(
                 start = start,
                 end = end,
                 query = query
-            )
+            ).map { it.withDayHeaders() }
         }
         .cachedIn(viewModelScope)
 
@@ -228,8 +248,7 @@ class ExpenseListViewModel(
 
     private fun applyCategoryFilters(profileName: String, filters: Map<Category, Boolean>) {
         viewModelScope.launch {
-            if (profileName == CUSTOM) saveCategoryProfileInternal(profileName, filters)
-            profileUseCases.setActiveCategoryProfile(profileName)
+            activateProfile(profileName, filters)
         }
         _categoryPreview.value = null
         dismissDialog()
@@ -242,9 +261,26 @@ class ExpenseListViewModel(
         }
     }
 
-    private fun resetCategoryFilters() {
+    /** Shared write path for the filter dialog and the chips, so they cannot diverge. */
+    private suspend fun activateProfile(profileName: String, filters: Map<Category, Boolean>) {
+        if (profileName == CUSTOM) saveCategoryProfileInternal(profileName, filters)
+        profileUseCases.setActiveCategoryProfile(profileName)
+    }
+
+    /** Serializes chip taps so a quick second tap sees the first tap's write. */
+    private val chipToggleMutex = Mutex()
+
+    private fun toggleCategoryChip(category: Category) {
         viewModelScope.launch {
-            profileUseCases.setActiveCategoryProfile("All")
+            chipToggleMutex.withLock {
+                // Cold read of the saved profile: the hot copy may have no subscriber.
+                val newMap = _categoryProfileFlow.first().toggle(category)
+                if (newMap != null) {
+                    activateProfile(CUSTOM, newMap)
+                } else {
+                    profileUseCases.setActiveCategoryProfile(ALL)
+                }
+            }
         }
     }
 

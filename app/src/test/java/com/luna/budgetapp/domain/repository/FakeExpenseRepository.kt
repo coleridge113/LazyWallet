@@ -6,6 +6,7 @@ import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.domain.model.CategoryTotalProjection
 import com.luna.budgetapp.domain.model.DailyTotal
 import com.luna.budgetapp.domain.model.Expense
+import com.luna.budgetapp.domain.model.ExpenseSummary
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -155,6 +156,49 @@ class FakeExpenseRepository : ExpenseRepository {
                 .groupBy { it.date.toLocalDate() }
                 .map { (date, list) -> DailyTotal(date, list.sumOf { it.amount }) }
                 .sortedBy { it.date }
+        }
+    }
+
+    override fun getExpenseSummary(
+        categories: List<String>,
+        start: LocalDateTime,
+        end: LocalDateTime,
+        query: String
+    ): Flow<ExpenseSummary> {
+        return expensesFlow.throwIfRequested().map { expenses ->
+            val rows = expenses.filter {
+                it.category.name in categories && it.date in start..end && it.matches(query)
+            }
+            ExpenseSummary(rows.size, rows.sumOf { it.amount })
+        }
+    }
+
+    override fun getDailyTotalsInRange(
+        categories: List<String>,
+        start: LocalDateTime,
+        end: LocalDateTime,
+        query: String
+    ): Flow<List<DailyTotal>> {
+        return expensesFlow.throwIfRequested().map { expenses ->
+            expenses
+                .filter { it.category.name in categories && it.date in start..end && it.matches(query) }
+                .groupBy { it.date.toLocalDate() }
+                .map { (date, list) -> DailyTotal(date, list.sumOf { it.amount }) }
+                .sortedByDescending { it.date }
+        }
+    }
+
+    override fun getCategoryTotalsMatching(
+        start: LocalDateTime,
+        end: LocalDateTime,
+        query: String
+    ): Flow<List<CategoryTotalProjection>> {
+        return expensesFlow.throwIfRequested().map { expenses ->
+            expenses
+                .filter { it.date in start..end && it.matches(query) }
+                .groupBy { it.category }
+                .map { (category, list) -> CategoryTotalProjection(category, list.sumOf { it.amount }) }
+                .sortedByDescending { it.total }
         }
     }
 

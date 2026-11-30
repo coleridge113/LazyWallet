@@ -110,6 +110,9 @@ class ExpensePresetViewModelTest {
             getExpensesByType = mockk(),
             observeSpendingHistory = ObserveSpendingHistoryUseCase(fakeExpenseRepo, clock),
             observeAllDailyTotals = mockk(),
+            observeExpenseSummary = mockk(relaxed = true),
+            observeDailyTotalsInRange = mockk(relaxed = true),
+            observeCategoryTotalsMatching = mockk(relaxed = true),
             editExpense = EditExpenseUseCase(fakeExpenseRepo),
         )
         val profileUseCases = ProfileUseCases(

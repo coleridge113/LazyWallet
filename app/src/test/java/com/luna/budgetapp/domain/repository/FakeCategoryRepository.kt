@@ -22,8 +22,12 @@ class FakeCategoryRepository : CategoryRepository {
         }
     }
 
+    /** Opt-in suspension before a save lands, to exercise read-then-write races. */
+    var saveDelayMs = 0L
+
     override suspend fun saveProfile(items: List<CategoryFilter>) {
         if (items.isEmpty()) return
+        if (saveDelayMs > 0) kotlinx.coroutines.delay(saveDelayMs)
 
         val profileName = items.first().profileName
 

@@ -12,6 +12,9 @@ import com.luna.budgetapp.domain.usecase.expense.GetPagingExpensesByDateRangeUse
 import com.luna.budgetapp.domain.usecase.expense.GetTotalAmountByDateRangeUseCase
 import com.luna.budgetapp.domain.usecase.expense.EditExpenseUseCase
 import com.luna.budgetapp.domain.usecase.expense.ObserveAllDailyTotalsUseCase
+import com.luna.budgetapp.domain.usecase.expense.ObserveCategoryTotalsMatchingUseCase
+import com.luna.budgetapp.domain.usecase.expense.ObserveDailyTotalsInRangeUseCase
+import com.luna.budgetapp.domain.usecase.expense.ObserveExpenseSummaryUseCase
 import com.luna.budgetapp.domain.usecase.expense.ObserveSpendingHistoryUseCase
 
 data class ExpenseUseCases(
@@ -28,4 +31,7 @@ data class ExpenseUseCases(
     val getExpensesByType: GetExpensesByTypeUseCase,
     val observeSpendingHistory: ObserveSpendingHistoryUseCase,
     val observeAllDailyTotals: ObserveAllDailyTotalsUseCase,
+    val observeExpenseSummary: ObserveExpenseSummaryUseCase,
+    val observeDailyTotalsInRange: ObserveDailyTotalsInRangeUseCase,
+    val observeCategoryTotalsMatching: ObserveCategoryTotalsMatchingUseCase,
 )

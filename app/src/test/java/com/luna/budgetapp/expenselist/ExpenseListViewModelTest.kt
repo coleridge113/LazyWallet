@@ -1,9 +1,14 @@
 package com.luna.budgetapp.expenselist
 
+import com.luna.budgetapp.domain.usecase.expense.ObserveExpenseSummaryUseCase
+import com.luna.budgetapp.domain.usecase.expense.ObserveDailyTotalsInRangeUseCase
+import com.luna.budgetapp.domain.usecase.expense.ObserveCategoryTotalsMatchingUseCase
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import com.luna.budgetapp.MainDispatcherRule
 import com.luna.budgetapp.domain.model.Category
+import com.luna.budgetapp.domain.model.CategoryFilter
+import com.luna.budgetapp.domain.usecase.expense.GetPagingExpensesByDateRangeUseCase
 import com.luna.budgetapp.domain.model.DateFilter
 import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.domain.repository.FakeCategoryRepository
@@ -31,8 +36,10 @@ import com.luna.budgetapp.presentation.screen.expenselist.ExpenseListViewModel
 import com.luna.budgetapp.presentation.screen.expenselist.UiState
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -80,6 +87,9 @@ class ExpenseListViewModelTest {
             getExpensesByType = mockk(),
             observeSpendingHistory = mockk(),
             observeAllDailyTotals = mockk(),
+            observeExpenseSummary = ObserveExpenseSummaryUseCase(fakeExpenseRepo),
+            observeDailyTotalsInRange = ObserveDailyTotalsInRangeUseCase(fakeExpenseRepo),
+            observeCategoryTotalsMatching = ObserveCategoryTotalsMatchingUseCase(fakeExpenseRepo),
             editExpense = EditExpenseUseCase(fakeExpenseRepo),
         )
         profileUseCases = ProfileUseCases(
@@ -194,18 +204,134 @@ class ExpenseListViewModelTest {
         job.cancel()
     }
 
-    @Test
-    fun `invoking reset category filters resets the category filters`() = runTest {
-        val job = launch {
-            viewModel.uiState.collect {}
-        }
+    private val d26 = java.time.LocalDate.of(2026, 11, 26)
+    private val d25 = java.time.LocalDate.of(2026, 11, 25)
 
-        viewModel.onEvent(Event.ResetCategoryFilters)
-        advanceUntilIdle()
+    private suspend fun seedRangeFixture() {
+        fakeExpenseRepo.addExpense(Expense(amount = 25_000L, category = Category.FOOD, type = "Lunch", date = java.time.LocalDateTime.of(2026, 11, 26, 12, 30)))
+        fakeExpenseRepo.addExpense(Expense(amount = 14_000L, category = Category.BEVERAGE, type = "Coffee", date = java.time.LocalDateTime.of(2026, 11, 26, 8, 15)))
+        fakeExpenseRepo.addExpense(Expense(amount = 6_000L, category = Category.COMMUTE, type = "Jeepney", date = java.time.LocalDateTime.of(2026, 11, 25, 18, 5)))
+        fakeExpenseRepo.addExpense(Expense(amount = 19_000L, category = Category.FOOD, type = "Lunch", date = java.time.LocalDateTime.of(2026, 11, 25, 12, 10)))
+    }
+
+    private fun selectFixtureRange() {
+        val zone = java.time.ZoneId.systemDefault()
+        viewModel.onEvent(
+            Event.SelectDateRange(
+                DateFilter.Custom(
+                    d25.atStartOfDay(zone).toInstant().toEpochMilli(),
+                    d26.atStartOfDay(zone).toInstant().toEpochMilli()
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `summary follows categories and search query`() = runTest {
+        seedRangeFixture()
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        selectFixtureRange()
+        runCurrent()
+        var state = viewModel.uiState.value as UiState.Success
+        assertThat(state.expensesState.count).isEqualTo(4)
+        assertThat(state.expensesState.totalAmount).isEqualTo(64_000L)
+
+        viewModel.onEvent(Event.SearchQueryChanged("lunch"))
+        advanceTimeBy(301)
+        runCurrent()
+        state = viewModel.uiState.value as UiState.Success
+        assertThat(state.expensesState.count).isEqualTo(2)
+        assertThat(state.expensesState.totalAmount).isEqualTo(44_000L)
+        job.cancel()
+    }
+
+    @Test
+    fun `toggle chip under All applies Custom with only that category`() = runTest {
+        seedRangeFixture()
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        selectFixtureRange()
+        runCurrent()
+
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
+
+        val state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryProfileState.activeProfile).isEqualTo("Custom")
+        assertThat(state.categoryProfileState.selectedCategoryMap.filterValues { it }.keys)
+            .containsExactly(Category.FOOD)
+        assertThat(state.categoryChips.first { it.category == Category.FOOD }.selected).isTrue()
+        assertThat(state.expensesState.totalAmount).isEqualTo(44_000L)
+        job.cancel()
+    }
+
+    @Test
+    fun `removing last chip returns to All`() = runTest {
+        seedRangeFixture()
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        selectFixtureRange()
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
 
         val state = viewModel.uiState.value as UiState.Success
         assertThat(state.categoryProfileState.activeProfile).isEqualTo("All")
+        assertThat(state.categoryChips.none { it.selected }).isTrue()
+        val stored = fakeCategoryRepo.getProfile("Custom").first().filter { it.isActive }.map { it.category }
+        assertThat(stored).containsExactly(Category.FOOD)
+        job.cancel()
+    }
 
+    @Test
+    fun `quick successive chip taps accumulate`() = runTest {
+        fakeCategoryRepo.saveDelayMs = 100
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.BEVERAGE))
+        advanceTimeBy(500)
+        runCurrent()
+
+        val state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryProfileState.activeProfile).isEqualTo("Custom")
+        assertThat(state.categoryProfileState.selectedCategoryMap.filterValues { it }.keys)
+            .containsExactly(Category.FOOD, Category.BEVERAGE)
+        job.cancel()
+    }
+
+    @Test
+    fun `chips use totals that ignore the category filter`() = runTest {
+        seedRangeFixture()
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        selectFixtureRange()
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
+
+        val state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryChips.map { it.category })
+            .containsAtLeast(Category.FOOD, Category.BEVERAGE, Category.COMMUTE)
+        assertThat(state.categoryChips.first { it.category == Category.BEVERAGE }.total).isEqualTo(14_000L)
+        job.cancel()
+    }
+
+    @Test
+    fun `day totals follow filters`() = runTest {
+        seedRangeFixture()
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        selectFixtureRange()
+        runCurrent()
+        assertThat((viewModel.uiState.value as UiState.Success).dayTotals)
+            .containsExactly(d26, 39_000L, d25, 25_000L)
+
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
+        assertThat((viewModel.uiState.value as UiState.Success).dayTotals)
+            .containsExactly(d26, 25_000L, d25, 19_000L)
         job.cancel()
     }
 
@@ -320,6 +446,54 @@ class ExpenseListViewModelTest {
         val job = launch { vm.uiState.collect {} }
         runCurrent()
         assertThat((vm.uiState.value as UiState.Success).dateState.dateFilter).isEqualTo(DateFilter.Monthly)
+        job.cancel()
+    }
+
+    @Test
+    fun `fresh install profile Default with all categories true shows no chip selected and first tap selects only that category`() = runTest {
+        seedRangeFixture()
+        fakeSettingsRepo.setActiveProfile("Default")
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        selectFixtureRange()
+        runCurrent()
+        var state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryChips.none { it.selected }).isTrue()
+
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
+
+        state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryProfileState.selectedCategoryMap.filterValues { it }.keys)
+            .containsExactly(Category.FOOD)
+        assertThat(state.expensesState.totalAmount).isEqualTo(44_000L)
+        job.cancel()
+    }
+
+    @Test
+    fun `paging uses the real profile categories on first load`() = runTest {
+        seedRangeFixture()
+        fakeCategoryRepo.saveProfile(
+            Category.entries.map { CategoryFilter(profileName = "Custom", category = it, isActive = it == Category.FOOD) }
+        )
+        fakeSettingsRepo.setActiveProfile("Custom")
+        val requested = mutableListOf<List<String>?>()
+        val pagingUseCase = mockk<GetPagingExpensesByDateRangeUseCase>()
+        io.mockk.every { pagingUseCase.invoke(any(), any(), any(), any()) } answers {
+            requested += firstArg<List<String>?>()
+            flowOf(androidx.paging.PagingData.empty())
+        }
+        val vm = ExpenseListViewModel(
+            SavedStateHandle(),
+            expenseUseCases.copy(getPagingExpensesByDateRange = pagingUseCase),
+            profileUseCases
+        )
+        val job = launch { vm.expensesPagingFlow.collect {} }
+        runCurrent()
+
+        // Never a page for the placeholder (empty/all-category) profile: only the real one.
+        assertThat(requested).isNotEmpty()
+        assertThat(requested.distinct()).containsExactly(listOf("FOOD"))
         job.cancel()
     }
 }

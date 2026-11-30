@@ -16,7 +16,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import com.luna.budgetapp.presentation.model.color
+import com.luna.budgetapp.presentation.model.icon
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -112,7 +117,7 @@ fun CategoryFilterDialog(
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
 
-                    CategoryFilter(
+                    CategoryFilterGrid(
                         selectedCategoryMap = tempMap,
                         onCheckedChange = { category, isChecked ->
                             tempMap = tempMap + (category to isChecked)
@@ -138,6 +143,7 @@ fun CategoryFilterDialog(
                         ) {
                             Text(
                                 text = applyText,
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
 
@@ -184,6 +190,56 @@ fun CategoryFilterDialog(
                         }
                     }
                 } 
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryFilterGrid(
+    selectedCategoryMap: Map<Category, Boolean>,
+    onCheckedChange: (Category, Boolean) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Category.entries.chunked(2).forEach { pair ->
+            Row(modifier = Modifier.fillMaxWidth()) {
+                pair.forEach { category ->
+                    val isChecked = selectedCategoryMap[category] ?: true
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .toggleable(
+                                value = isChecked,
+                                role = Role.Checkbox,
+                                onValueChange = { onCheckedChange(category, it) }
+                            )
+                            .padding(horizontal = 6.dp)
+                    ) {
+                        Checkbox(
+                            checked = isChecked,
+                            onCheckedChange = null,
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = MaterialTheme.colorScheme.primary,
+                                checkmarkColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        )
+                        Icon(
+                            imageVector = category.icon(),
+                            contentDescription = null,
+                            tint = if (isChecked) category.color()
+                            else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = category.getDisplayName(),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
