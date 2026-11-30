@@ -11,7 +11,7 @@ Open features, one row each. Design lives in the linked spec, the build steps in
 | F07 | Adaptive layouts | Later | – | – | Only if tablets/landscape matter |
 | F09 | Guest to account upgrade (Cloud Sync page) | Idea | – | – | Brainstorm spec (direction agreed 2026-11-25) |
 | F11 | Write-failure feedback | Idea | – | – | Your call: snackbar vs dialog for failed saves/deletes (ties to P18/F05); then brainstorm |
-| F18 | Edit and delete category profiles | Designing | [design](../docs/superpowers/specs/2026-12-01-delete-category-profiles-design.md) | – | Write the plan |
+| F18 | Edit and delete category profiles | Planned | [design](../docs/superpowers/specs/2026-12-01-delete-category-profiles-design.md) | [plan](../docs/superpowers/plans/2026-12-01-delete-category-profiles.md) | Review the plan, then build |
 
 New features get the next F ID. Seed notes are folded into the spec by brainstorming, then deleted here. Done rows move to Features-done.md.
 
