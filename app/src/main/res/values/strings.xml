@@ -171,4 +171,7 @@
     <string name="cd_preset_options">Options for %1$s</string>
     <string name="cd_last_added">Last added: %1$s %2$s, %3$s. Show recently added</string>
     <string name="cd_undo_expense">Undo %1$s %2$s</string>
+    <string name="analysis_donut_total">Total</string>
+    <string name="analysis_donut_clear">Clear</string>
+    <string name="cd_donut_legend_item">%1$s, %2$s, %3$d%%</string>
 </resources>
