@@ -1,5 +1,6 @@
 package com.luna.budgetapp.presentation.screen.expenselist
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -46,6 +47,7 @@ import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+private const val TAG = "ExpenseList"
 private const val KEY_SEARCH_QUERY = "search_query"
 private const val KEY_DATE_FILTER = "date_filter"
 
@@ -250,10 +252,23 @@ class ExpenseListViewModel(
 
     private fun previewCategoryProfile(profileName: String) {
         viewModelScope.launch {
-            val filters = profileUseCases.getCategoryProfile(profileName).first()
+            val filters = readProfileOrNull {
+                profileUseCases.getCategoryProfile(profileName).first()
+            } ?: return@launch
             _categoryPreview.value = CategoryProfilePreview(profileName, filters.toCategoryMap())
         }
     }
+
+    /** A one-off profile read for a user action. Null (logged) on error, so the action is skipped. */
+    private suspend fun <T> readProfileOrNull(read: suspend () -> T): T? =
+        try {
+            read()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to read category profile", e)
+            null
+        }
 
     /** Shared write path for the filter dialog and the chips, so they cannot diverge. */
     private suspend fun activateProfile(profileName: String, filters: Map<Category, Boolean>) {
@@ -268,7 +283,9 @@ class ExpenseListViewModel(
         viewModelScope.launch {
             chipToggleMutex.withLock {
                 // Reads the saved profile, not the one last shown in uiState.
-                val newMap = _categoryProfileFlow.first().toggle(category)
+                val profileState = readProfileOrNull { _categoryProfileFlow.first() }
+                    ?: return@withLock
+                val newMap = profileState.toggle(category)
                 if (newMap != null) {
                     activateProfile(CUSTOM, newMap)
                 } else {

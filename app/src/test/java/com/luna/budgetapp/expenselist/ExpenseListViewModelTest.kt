@@ -549,6 +549,48 @@ class ExpenseListViewModelTest {
         job.cancel()
     }
 
+    @Test
+    fun `profile read error on a chip tap changes nothing and the next tap still works`() = runTest {
+        // runTest fails on an exception that escapes viewModelScope (a crash in the app).
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+
+        fakeCategoryRepo.shouldThrow = true
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
+
+        var state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryProfileState.activeProfile).isEqualTo("All")
+        assertThat(fakeSettingsRepo.activeProfileFlow.first()).isEqualTo("All")
+
+        // The chip lock was released, so a later tap is applied.
+        fakeCategoryRepo.shouldThrow = false
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.BEVERAGE))
+        runCurrent()
+
+        state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryProfileState.activeProfile).isEqualTo("Custom")
+        assertThat(state.categoryProfileState.selectedCategoryMap.filterValues { it }.keys)
+            .containsExactly(Category.BEVERAGE)
+        job.cancel()
+    }
+
+    @Test
+    fun `profile read error on a preview shows no preview and keeps the screen`() = runTest {
+        saveWorkProfile()
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+
+        fakeCategoryRepo.shouldThrow = true
+        viewModel.onEvent(Event.PreviewCategoryProfile("Work"))
+        runCurrent()
+
+        val state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryPreview).isNull()
+        assertThat(state.categoryProfileState.activeProfile).isEqualTo("All")
+        job.cancel()
+    }
+
     /** A ViewModel whose paging source records the categories of every restart. */
     private fun viewModelRecordingPaging(requested: MutableList<List<String>?>): ExpenseListViewModel {
         val pagingUseCase = mockk<GetPagingExpensesByDateRangeUseCase>()
