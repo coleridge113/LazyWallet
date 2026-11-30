@@ -1,5 +1,6 @@
 package com.luna.budgetapp.presentation.screen.expenselist
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -33,7 +34,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
@@ -47,6 +47,7 @@ import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+private const val TAG = "ExpenseList"
 private const val KEY_SEARCH_QUERY = "search_query"
 private const val KEY_DATE_FILTER = "date_filter"
 
@@ -69,7 +70,7 @@ class ExpenseListViewModel(
     )
     private val _searchQuery: StateFlow<String> = savedStateHandle.getStateFlow(KEY_SEARCH_QUERY, "")
     val searchQuery: StateFlow<String> = _searchQuery
-    // Cold: collected inside the uiState pipeline so a failure reaches UiState.Error and Retry restarts it.
+    // Cold: collected inside the uiState and paging pipelines, so Retry reads the profile again.
     private val _categoryProfileFlow = profileUseCases.observeCategoryProfileState()
         .map { snapshot ->
             CategoryProfileState(
@@ -78,16 +79,6 @@ class ExpenseListViewModel(
                 selectedCategoryMap = snapshot.categoryMap
             )
         }
-
-    // Hot copy for the paging flow only; a failure is swallowed here (it must not crash viewModelScope)
-    // and the screen shows the error through uiState instead.
-    private val _categoryProfileState: StateFlow<CategoryProfileState?> = _categoryProfileFlow
-        .catch { e -> if (e is CancellationException) throw e }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = null
-        )
 
     /** One debounced query shared by paging, summary, day totals and chips so all numbers agree. */
     private val _debouncedQuery: Flow<String> = flow {
@@ -197,12 +188,17 @@ class ExpenseListViewModel(
         }
     }
 
-    // Waits for the real profile (no all-categories first page) and restarts on Retry.
+    // No page until the real profile arrives (no all-categories first page); restarts on Retry.
     val expensesPagingFlow: Flow<PagingData<ExpenseListItem>> = _retryTrigger
         .flatMapLatest {
             combine(
                 _dateState,
-                _categoryProfileState.filterNotNull(),
+                // A read failure must not crash viewModelScope; uiState shows the error.
+                // Caught inside flatMapLatest so that Retry still works. Room re-emits
+                // unchanged profiles, which must not restart paging.
+                _categoryProfileFlow
+                    .distinctUntilChanged()
+                    .catch { e -> if (e is CancellationException) throw e },
                 _debouncedQuery
             ) { dateState, categoryProfileState, query ->
                 Triple(dateState, categoryProfileState, query)
@@ -256,10 +252,23 @@ class ExpenseListViewModel(
 
     private fun previewCategoryProfile(profileName: String) {
         viewModelScope.launch {
-            val filters = profileUseCases.getCategoryProfile(profileName).first()
+            val filters = readProfileOrNull {
+                profileUseCases.getCategoryProfile(profileName).first()
+            } ?: return@launch
             _categoryPreview.value = CategoryProfilePreview(profileName, filters.toCategoryMap())
         }
     }
+
+    /** A one-off profile read for a user action. Null (logged) on error, so the action is skipped. */
+    private suspend fun <T> readProfileOrNull(read: suspend () -> T): T? =
+        try {
+            read()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to read category profile", e)
+            null
+        }
 
     /** Shared write path for the filter dialog and the chips, so they cannot diverge. */
     private suspend fun activateProfile(profileName: String, filters: Map<Category, Boolean>) {
@@ -273,8 +282,10 @@ class ExpenseListViewModel(
     private fun toggleCategoryChip(category: Category) {
         viewModelScope.launch {
             chipToggleMutex.withLock {
-                // Cold read of the saved profile: the hot copy may have no subscriber.
-                val newMap = _categoryProfileFlow.first().toggle(category)
+                // Reads the saved profile, not the one last shown in uiState.
+                val profileState = readProfileOrNull { _categoryProfileFlow.first() }
+                    ?: return@withLock
+                val newMap = profileState.toggle(category)
                 if (newMap != null) {
                     activateProfile(CUSTOM, newMap)
                 } else {

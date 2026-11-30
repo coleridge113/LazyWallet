@@ -1,13 +1,16 @@
 package com.luna.budgetapp.presentation.screen.expenselist.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -19,9 +22,6 @@ import com.luna.budgetapp.presentation.screen.components.displayName
 import com.luna.budgetapp.presentation.screen.utils.toPeso
 import com.luna.budgetapp.ui.theme.LazyWalletTheme
 import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val rangeFormatter = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
 
 @Composable
 fun ExpenseSummaryHeader(
@@ -30,6 +30,8 @@ fun ExpenseSummaryHeader(
     dateFilter: DateFilter,
     modifier: Modifier = Modifier
 ) {
+    val locale = LocalConfiguration.current.locales[0]
+    val rangeFormatter = remember(locale) { DateTimeFormatter.ofPattern("d MMM", locale) }
     val range = if (dateFilter is DateFilter.Custom) {
         val r = dateFilter.resolve()
         val start = r.start.toLocalDate().format(rangeFormatter)
@@ -41,7 +43,7 @@ fun ExpenseSummaryHeader(
     Row(
         modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
         verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = totalAmount.toPeso(),

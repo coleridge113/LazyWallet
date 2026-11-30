@@ -496,4 +496,112 @@ class ExpenseListViewModelTest {
         assertThat(requested.distinct()).containsExactly(listOf("FOOD"))
         job.cancel()
     }
+
+    @Test
+    fun `Retry right after a profile read error restarts paging`() = runTest {
+        val requested = mutableListOf<List<String>?>()
+        val vm = viewModelRecordingPaging(requested)
+        fakeCategoryRepo.shouldThrow = true
+        var pages = 0
+        val stateJob = launch { vm.uiState.collect {} }
+        val pagingJob = launch { vm.expensesPagingFlow.collect { pages++ } }
+        runCurrent()
+        assertThat(vm.uiState.value).isInstanceOf(UiState.Error::class.java)
+        assertThat(requested).isEmpty()
+
+        // No virtual time passes: well inside any sharing timeout.
+        fakeCategoryRepo.shouldThrow = false
+        vm.onEvent(Event.Retry)
+        runCurrent()
+
+        assertThat(vm.uiState.value).isInstanceOf(UiState.Success::class.java)
+        assertThat(requested).hasSize(1)
+        assertThat(pages).isEqualTo(1)
+        stateJob.cancel()
+        pagingJob.cancel()
+    }
+
+    @Test
+    fun `profile read error in the paging flow is not left uncaught`() = runTest {
+        // runTest fails on an exception that escapes viewModelScope (a crash in the app).
+        val vm = viewModelRecordingPaging(mutableListOf())
+        fakeCategoryRepo.shouldThrow = true
+        val job = launch { vm.expensesPagingFlow.collect {} }
+        runCurrent()
+        job.cancel()
+    }
+
+    @Test
+    fun `editing an inactive profile does not restart paging`() = runTest {
+        val other = Category.entries.map { CategoryFilter(profileName = "Work", category = it, isActive = true) }
+        fakeCategoryRepo.saveProfile(other)
+        val requested = mutableListOf<List<String>?>()
+        val vm = viewModelRecordingPaging(requested)
+        val job = launch { vm.expensesPagingFlow.collect {} }
+        runCurrent()
+        assertThat(requested).hasSize(1)
+
+        // Re-emits the active profile unchanged, as a Room table invalidation does.
+        fakeCategoryRepo.saveProfile(other.map { it.copy(isActive = false) })
+        runCurrent()
+
+        assertThat(requested).hasSize(1)
+        job.cancel()
+    }
+
+    @Test
+    fun `profile read error on a chip tap changes nothing and the next tap still works`() = runTest {
+        // runTest fails on an exception that escapes viewModelScope (a crash in the app).
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+
+        fakeCategoryRepo.shouldThrow = true
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.FOOD))
+        runCurrent()
+
+        var state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryProfileState.activeProfile).isEqualTo("All")
+        assertThat(fakeSettingsRepo.activeProfileFlow.first()).isEqualTo("All")
+
+        // The chip lock was released, so a later tap is applied.
+        fakeCategoryRepo.shouldThrow = false
+        viewModel.onEvent(Event.ToggleCategoryChip(Category.BEVERAGE))
+        runCurrent()
+
+        state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryProfileState.activeProfile).isEqualTo("Custom")
+        assertThat(state.categoryProfileState.selectedCategoryMap.filterValues { it }.keys)
+            .containsExactly(Category.BEVERAGE)
+        job.cancel()
+    }
+
+    @Test
+    fun `profile read error on a preview shows no preview and keeps the screen`() = runTest {
+        saveWorkProfile()
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+
+        fakeCategoryRepo.shouldThrow = true
+        viewModel.onEvent(Event.PreviewCategoryProfile("Work"))
+        runCurrent()
+
+        val state = viewModel.uiState.value as UiState.Success
+        assertThat(state.categoryPreview).isNull()
+        assertThat(state.categoryProfileState.activeProfile).isEqualTo("All")
+        job.cancel()
+    }
+
+    /** A ViewModel whose paging source records the categories of every restart. */
+    private fun viewModelRecordingPaging(requested: MutableList<List<String>?>): ExpenseListViewModel {
+        val pagingUseCase = mockk<GetPagingExpensesByDateRangeUseCase>()
+        io.mockk.every { pagingUseCase.invoke(any(), any(), any(), any()) } answers {
+            requested += firstArg<List<String>?>()
+            flowOf(androidx.paging.PagingData.empty())
+        }
+        return ExpenseListViewModel(
+            SavedStateHandle(),
+            expenseUseCases.copy(getPagingExpensesByDateRange = pagingUseCase),
+            profileUseCases
+        )
+    }
 }

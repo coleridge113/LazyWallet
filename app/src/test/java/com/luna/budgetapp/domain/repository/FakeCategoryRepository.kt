@@ -16,8 +16,12 @@ class FakeCategoryRepository : CategoryRepository {
         return profilesFlow.map { it.keys.toList() }
     }
 
+    /** When true, getProfile throws (a profile read error). */
+    var shouldThrow = false
+
     override fun getProfile(profileName: String): Flow<List<CategoryFilter>> {
         return profilesFlow.map { profiles ->
+            if (shouldThrow) throw IllegalStateException("fake profile read failure")
             profiles[profileName] ?: emptyList()
         }
     }

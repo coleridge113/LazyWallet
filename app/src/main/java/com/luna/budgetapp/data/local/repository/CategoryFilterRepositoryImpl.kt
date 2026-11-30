@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.tasks.await
 
 class CategoryFilterRepositoryImpl(
     private val dao: CategoryFilterDao,
@@ -49,7 +48,10 @@ class CategoryFilterRepositoryImpl(
                     batch.set(docRef, entity.toFirestoreModel())
                 }
                 
-                batch.commit().await()
+                // Not awaited: the task only completes on server acknowledgement (never while offline).
+                batch.commit().addOnFailureListener { e ->
+                    Log.e("Sync", "Failed to sync category profile", e)
+                }
             } catch (e: Exception) {
                 Log.e("Sync", "Failed to sync category profile", e)
             }
@@ -72,7 +74,10 @@ class CategoryFilterRepositoryImpl(
                     batch.delete(docRef)
                 }
                 
-                batch.commit().await()
+                // Not awaited: the task only completes on server acknowledgement (never while offline).
+                batch.commit().addOnFailureListener { e ->
+                    Log.e("Sync", "Failed to sync deleted category profile", e)
+                }
             } catch (e: Exception) {
                 Log.e("Sync", "Failed to sync deleted category profile", e)
             }
