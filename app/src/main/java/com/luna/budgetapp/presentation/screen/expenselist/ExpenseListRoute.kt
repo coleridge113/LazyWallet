@@ -177,6 +177,13 @@ fun ExpenseListContent(
                 },
                 onSave = { newProfileName, filters ->
                     onEvent(Event.SaveCategoryProfile(newProfileName, filters))
+                },
+                onUpdate = { profileName, filters ->
+                    onEvent(Event.UpdateCategoryProfile(profileName, filters))
+                    onDismissCategoryFilter()
+                },
+                onDelete = { profileName ->
+                    onEvent(Event.ShowDeleteProfileDialog(profileName))
                 }
             )
         }
@@ -189,6 +196,15 @@ fun ExpenseListContent(
                     isDestructive = true,
                     onDismiss = { onEvent(Event.DismissDialog) },
                     onConfirm = { onEvent(Event.DeleteExpense(dialog.expenseId)) }
+                )
+
+            is DialogState.ConfirmDeleteProfile ->
+                ConfirmationDialog(
+                    message = stringResource(R.string.confirm_delete_profile, dialog.profileName),
+                    confirmText = stringResource(R.string.btn_delete),
+                    isDestructive = true,
+                    onDismiss = { onEvent(Event.DismissDialog) },
+                    onConfirm = { onEvent(Event.DeleteCategoryProfile(dialog.profileName)) }
                 )
 
             is DialogState.ExpenseForm ->

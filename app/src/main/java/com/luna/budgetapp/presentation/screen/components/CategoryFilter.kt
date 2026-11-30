@@ -10,6 +10,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -32,6 +35,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -58,7 +62,7 @@ import com.luna.budgetapp.presentation.model.color
 import com.luna.budgetapp.presentation.model.icon
 import com.luna.budgetapp.ui.theme.MaterialBlue
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CategoryFilterDialog(
     modifier: Modifier = Modifier,
@@ -68,6 +72,8 @@ fun CategoryFilterDialog(
     onDismiss: () -> Unit,
     onApply: (String, Map<Category, Boolean>) -> Unit,
     onSave: (String, Map<Category, Boolean>) -> Unit,
+    onUpdate: (String, Map<Category, Boolean>) -> Unit,
+    onDelete: (String) -> Unit,
     onSelectedChange: (String) -> Unit
 ) {
 
@@ -75,11 +81,18 @@ fun CategoryFilterDialog(
     val cancelText = stringResource(R.string.btn_cancel)
     val applyText = stringResource(R.string.btn_apply)
     val customText = stringResource(R.string.title_custom)
+    val updateText = stringResource(R.string.btn_update)
+    val saveAsNewText = stringResource(R.string.btn_save_as_new)
 
     var tempMap by remember(selectedCategoryMap) { mutableStateOf(selectedCategoryMap) }
     var profileTitle by remember(selectedProfile, selectedCategoryMap) { mutableStateOf(selectedProfile) }
     var isSaveMode by remember { mutableStateOf(false) }
     var profileNameInput by remember { mutableStateOf("") }
+
+    val savedProfile = isSavedProfile(selectedProfile)
+    val edited = isEdited(selectedCategoryMap, tempMap)
+    val canApply = anyCategoryTicked(tempMap)
+    val nameError = profileNameError(profileNameInput, profileList)
 
     BasicAlertDialog(
         onDismissRequest = onDismiss,
@@ -94,6 +107,10 @@ fun CategoryFilterDialog(
             ) {
 
                 if (!isSaveMode) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    ) {
                     CategoryProfileSelectorDropdown(
                         selectedProfile = profileTitle,
                         profileList = profileList,
@@ -105,9 +122,17 @@ fun CategoryFilterDialog(
                             } else {
                                 onSelectedChange(name)
                             }
-                        },
-                        modifier = Modifier.padding(bottom = 4.dp)
+                        }
                     )
+                    if (savedProfile) {
+                        IconButton(onClick = { onDelete(selectedProfile) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Delete,
+                                contentDescription = stringResource(R.string.cd_delete_profile)
+                            )
+                        }
+                    }
+                    }
 
                     HorizontalDivider(
                         modifier = Modifier.padding(
@@ -121,13 +146,13 @@ fun CategoryFilterDialog(
                         selectedCategoryMap = tempMap,
                         onCheckedChange = { category, isChecked ->
                             tempMap = tempMap + (category to isChecked)
-                            profileTitle = customText
+                            if (!savedProfile) profileTitle = customText
                         }
                     )
 
                     Spacer(Modifier.height(16.dp))
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End
                     ) {
@@ -139,34 +164,49 @@ fun CategoryFilterDialog(
                         }
 
                         TextButton(
-                            onClick = { onApply(profileTitle, tempMap) }
+                            enabled = canApply,
+                            onClick = {
+                                val name = if (savedProfile && edited) customText else profileTitle
+                                onApply(name, tempMap)
+                            }
                         ) {
                             Text(
                                 text = applyText,
-                                color = MaterialTheme.colorScheme.primary
+                                color = if (canApply) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                             )
                         }
 
-                        AnimatedVisibility(
-                            visible = profileTitle == customText,
-                            enter = fadeIn() + expandHorizontally(),
-                            exit = fadeOut() + shrinkHorizontally()
-                        ) {
-                            Button(
-                                onClick = { isSaveMode = true }
+                        if (savedProfile && edited) {
+                            TextButton(
+                                enabled = canApply,
+                                onClick = { onUpdate(selectedProfile, tempMap) }
                             ) {
                                 Text(
-                                    text = applySaveText
+                                    text = updateText,
+                                    color = if (canApply) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                                 )
                             }
                         }
 
+                        if (profileTitle == customText || (savedProfile && edited)) {
+                            Button(
+                                onClick = { isSaveMode = true }
+                            ) {
+                                Text(text = saveAsNewText)
+                            }
+                        }
                     }
                 } else {
                     OutlinedTextField(
                         value = profileNameInput,
                         onValueChange = { profileNameInput = it },
                         label = { Text(stringResource(R.string.profile_name)) },
+                        isError = nameError == ProfileNameError.TAKEN,
+                        supportingText = if (nameError == ProfileNameError.TAKEN) {
+                            { Text(stringResource(R.string.error_profile_name_taken)) }
+                        } else null,
                         singleLine = true
                     )
 
@@ -181,8 +221,9 @@ fun CategoryFilterDialog(
                         }
 
                         TextButton(
+                            enabled = nameError == null,
                             onClick = {
-                                onSave(profileNameInput, tempMap)
+                                onSave(profileNameInput.trim(), tempMap)
                                 isSaveMode = false
                             }
                         ) {
@@ -377,7 +418,9 @@ fun CategoryFilterPreview() {
             onApply = { _, _ -> },
             onSelectedChange = {},
             profileList = listOf("Default", "Profile 1"),
-            onSave = { _, _ ->}
+            onSave = { _, _ -> },
+            onUpdate = { _, _ -> },
+            onDelete = {}
         )
     }
 }
