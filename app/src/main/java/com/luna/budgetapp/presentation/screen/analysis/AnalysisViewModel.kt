@@ -33,7 +33,6 @@ import java.time.LocalTime
 private const val KEY_GRANULARITY = "granularity"
 private const val KEY_SELECTED_START = "selected_start"
 private const val KEY_DONUT_CATEGORY = "donut_category"
-private const val KEY_TARGET_DATE = "target_date"
 private const val ARG_FROM_GRANULARITY = "fromGranularity"
 private const val ARG_FROM_END_DATE = "fromEndDate"
 
@@ -45,22 +44,21 @@ class AnalysisViewModel(
 ) : ViewModel() {
 
     /** Entry arguments from Expenses apply only on a fresh start, before any granularity has been saved. */
-    private val _hasEntryArgs = !savedStateHandle.contains(KEY_GRANULARITY)
+    private val isFreshStart = !savedStateHandle.contains(KEY_GRANULARITY)
 
     private val _granularity = MutableStateFlow(
-        (if (_hasEntryArgs) savedStateHandle.get<String>(ARG_FROM_GRANULARITY) else savedStateHandle.get<String>(KEY_GRANULARITY))
+        (if (isFreshStart) savedStateHandle.get<String>(ARG_FROM_GRANULARITY) else savedStateHandle.get<String>(KEY_GRANULARITY))
             ?.let { name -> Granularity.entries.firstOrNull { it.name == name } }
             ?: Granularity.DAY
     )
 
-    /** Date the entry arguments point at; used while no period has been picked. Survives process death. */
+    /** Date the entry arguments point at; used while no period has been picked. The navigation arguments stay in the handle, so no extra saved key is needed. */
     private val _targetDate = MutableStateFlow<LocalDate?>(
-        if (_hasEntryArgs) {
+        if (isFreshStart) {
             savedStateHandle.get<String>(ARG_FROM_END_DATE)
                 ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-                ?.also { savedStateHandle[KEY_TARGET_DATE] = it.toEpochDay() }
         } else {
-            savedStateHandle.get<Long>(KEY_TARGET_DATE)?.let { LocalDate.ofEpochDay(it) }
+            null
         }
     )
 
@@ -176,7 +174,6 @@ class AnalysisViewModel(
 
     private fun selectGranularity(granularity: Granularity) {
         savedStateHandle[KEY_GRANULARITY] = granularity.name
-        savedStateHandle.remove<Long>(KEY_TARGET_DATE)
         _targetDate.value = null
         setSelectedStart(null)
         _granularity.value = granularity

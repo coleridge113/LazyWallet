@@ -176,6 +176,9 @@ private fun Donut(
 
             val drawnCount = slices.count { it.amount > 0 }
             val gap = if (drawnCount > 1) GapDegrees else 0f
+            // Floored slices (raw arc narrower than the floor) are drawn last, centred on their raw
+            // arc, so the neighbouring slice cannot cover them where they are hit-tested.
+            val floored = mutableListOf<() -> Unit>()
             var startAngle = -90f
             slices.forEachIndexed { index, slice ->
                 if (slice.amount <= 0) return@forEachIndexed
@@ -189,19 +192,26 @@ private fun Donut(
                 }
                 val isSelected = slice.category == state.selected
                 val dimmed = state.selected != null && !isSelected
-                drawArc(
-                    color = slice.category.color().copy(alpha = if (dimmed) 0.45f else 1f),
-                    startAngle = startAngle + gap / 2f,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(
-                        width = (if (isSelected) SelectedStrokeWidth else StrokeWidth).toPx()
+                val rawStart = startAngle
+                val isFloored = drawnCount > 1 && sweep > rawSweep - gap
+                val drawStart = if (isFloored) rawStart + rawSweep / 2f - sweep / 2f else rawStart + gap / 2f
+                val draw = {
+                    drawArc(
+                        color = slice.category.color().copy(alpha = if (dimmed) 0.45f else 1f),
+                        startAngle = drawStart,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(
+                            width = (if (isSelected) SelectedStrokeWidth else StrokeWidth).toPx()
+                        )
                     )
-                )
+                }
+                if (isFloored) floored += draw else draw()
                 startAngle += rawSweep
             }
+            floored.forEach { it() }
         }
         DonutCentre(state)
     }

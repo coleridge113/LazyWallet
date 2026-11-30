@@ -48,7 +48,8 @@ import java.time.LocalDate
 import java.util.Locale
 
 private val ChartHeight = 160.dp
-private val LabelHeight = 20.dp
+/** Fits two 14sp lines plus 4dp top padding, so the row height never depends on a label wrapping. */
+private val LabelHeight = 32.dp
 
 private fun barsInView(granularity: Granularity): Int = when (granularity) {
     Granularity.DAY -> 7
@@ -173,12 +174,13 @@ private fun Bar(
         Text(
             text = label,
             fontSize = 11.sp,
+            lineHeight = 14.sp,
             maxLines = 2,
             overflow = TextOverflow.Clip,
             textAlign = TextAlign.Center,
             color = if (selected) selectedColor else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
-                .heightIn(min = LabelHeight)
+                .height(LabelHeight)
                 .padding(top = 4.dp),
         )
     }
