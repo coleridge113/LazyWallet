@@ -11,6 +11,7 @@ Open features, one row each. Design lives in the linked spec, the build steps in
 | F07 | Adaptive layouts | Later | – | – | Only if tablets/landscape matter |
 | F09 | Guest to account upgrade (Cloud Sync page) | Idea | – | – | Brainstorm spec (direction agreed 2026-11-25) |
 | F11 | Write-failure feedback | Idea | – | – | Your call: snackbar vs dialog for failed saves/deletes (ties to P18/F05); then brainstorm |
+| F18 | Delete category profiles | Idea | – | – | Brainstorm how to delete (where, confirm, active-profile fallback) |
 
 New features get the next F ID. Seed notes are folded into the spec by brainstorming, then deleted here. Done rows move to Features-done.md.
 
@@ -72,3 +73,9 @@ New features get the next F ID. Seed notes are folded into the spec by brainstor
 - Category profile writes (P41, 2026-11-30, code reading): ExpenseList chip toggle, filter apply/save/delete and Analysis `setActiveCategoryProfile` run in `viewModelScope` with no try/catch, so a failed write would crash. P41 guarded the reads only.
 - Open for the spec: snackbar vs dialog, keep form open on failure with `isSaving`, shared shape across screens, strings via P23 pattern.
 - Sign-out failure (F02 final review 2026-11-26): `signOutUser` now catches and logs, but the confirm dialog stays open with no feedback; `SignOutUseCase` calls `auth.signOut()` before `clearAllTables()`, so a failed clear leaves the user signed out of Firebase with local data still shown. Include in the same write-failure pattern.
+
+### F18 seed notes (added 2026-12-01)
+
+- User wants a way to delete saved category profiles; how to do it is to be discussed.
+- Today (code): the plumbing exists but no UI uses it. `DeleteCategoryProfileUseCase` → `CategoryRepository.deleteProfile(name)` (Room + Firestore batch, not awaited since P39); `ExpenseListViewModel` handles `Event.DeleteCategoryProfile(profileName)`, but no composable sends it. The write has no try/catch (see F11 seed notes).
+- Open for the spec: where the delete lives (filter dialog's profile selector, Analysis dropdown, both); confirm dialog; what happens if the deleted profile is active (fall back to "All"?) on Expenses and Analysis; whether "All"/"Custom" are protected; undo (ties to F05/P18).
