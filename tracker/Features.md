@@ -47,6 +47,7 @@ New features get the next F ID. Seed notes are folded into the spec by brainstor
 
 ### F06 seed notes (from P10)
 
+- From P38: no Room SQL test for the Expenses summary, day-total and category-total queries (`data/local/dao/ExpenseDao`); needs a new instrumented or Robolectric setup.
 | ID | Source text |
 |---|---|
 | P10 | Test coverage gaps: no tests for Analysis, Budget, BudgetDetails, Auth, Migration VMs, use cases, DAOs or Room migrations; leftover template `HelloWorldUnitTest` / `ExampleInstrumentedTest` **Area:** `app/src/test`, `app/src/androidTest`. **Status was:** Open. **Found:** 2026-11-25, survey. **Notes:** Do after P08/P09; split per screen when worked on |
