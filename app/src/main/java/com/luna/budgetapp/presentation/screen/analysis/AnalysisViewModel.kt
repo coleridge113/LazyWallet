@@ -140,7 +140,6 @@ class AnalysisViewModel(
         expenses.map { list ->
             UiState.Success(
                 historyState = historyState,
-                expensesState = ExpensesState(filteredExpenses = list),
                 categoryProfileState = profileState,
                 donutState = buildDonut(list, donutCategory),
                 dayGroups = groupByDay(list, donutCategory)

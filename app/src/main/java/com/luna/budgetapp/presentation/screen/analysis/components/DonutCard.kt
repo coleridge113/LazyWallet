@@ -24,14 +24,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -127,7 +131,9 @@ private fun Donut(
 
     val emptyRingColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.20f)
     val fractions = slices.map { if (isEmpty) 0f else it.amount.toFloat() / state.periodTotal }
-    val selectedStrokeWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) {
+    val currentSlices by rememberUpdatedState(slices)
+    val currentOnToggle by rememberUpdatedState(onToggle)
+    val selectedStrokeWidthPx = with(LocalDensity.current) {
         SelectedStrokeWidth.toPx()
     }
 
@@ -143,7 +149,7 @@ private fun Donut(
                             size.width.toFloat(), size.height.toFloat(),
                             selectedStrokeWidthPx, fractions
                         )
-                        if (index != null) onToggle(slices[index].category)
+                        if (index != null) currentSlices.getOrNull(index)?.let { currentOnToggle(it.category) }
                     }
                 }
         ) {
@@ -172,7 +178,9 @@ private fun Donut(
                 if (slice.amount <= 0) return@forEachIndexed
                 val rawSweep = fractions[index] * 360f * progress.value
                 val sweep = if (drawnCount > 1) {
-                    (rawSweep - gap).coerceAtLeast(MinSweepDegrees)
+                    // The 1-degree floor only applies once the sweep-in has finished.
+                    val gapped = rawSweep - gap
+                    if (progress.value >= 1f) gapped.coerceAtLeast(MinSweepDegrees) else gapped.coerceAtLeast(0f)
                 } else {
                     rawSweep
                 }
@@ -213,7 +221,11 @@ private fun DonutCentre(state: DonutState) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "${selectedSlice.category.getDisplayName()} · ${selectedSlice.percent}%",
+                text = stringResource(
+                    R.string.analysis_donut_centre_caption,
+                    selectedSlice.category.getDisplayName(),
+                    selectedSlice.percent
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -271,7 +283,7 @@ private fun LegendItem(
         modifier = modifier
             .heightIn(min = 48.dp)
             .clip(shape)
-            .background(if (selected) slice.category.color().copy(alpha = 0.20f) else androidx.compose.ui.graphics.Color.Transparent)
+            .background(if (selected) slice.category.color().copy(alpha = 0.20f) else Color.Transparent)
             .semantics(mergeDescendants = true) { contentDescription = description }
             .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggle() })
             .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -280,7 +292,7 @@ private fun LegendItem(
         Column {
             Text(text = name, style = MaterialTheme.typography.bodyMedium)
             Text(
-                text = "$amount · ${slice.percent}%",
+                text = stringResource(R.string.analysis_donut_legend_caption, amount, slice.percent),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

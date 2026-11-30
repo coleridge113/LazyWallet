@@ -120,7 +120,7 @@ class AnalysisViewModelTest {
         vm.onEvent(Event.SelectPeriod(d(24)))
         val state = success(vm)
         assertThat(state.historyState.selected?.start).isEqualTo(d(24))
-        assertThat(state.expensesState.filteredExpenses.map { it.id }).containsExactly(2L)
+        assertThat(state.dayGroups.flatMap { g -> g.expenses.map { it.id } }).containsExactly(2L)
         assertThat(state.historyState.change).isEqualTo(PeriodChange(6000, 150.0))
         job.cancel()
     }
@@ -157,7 +157,7 @@ class AnalysisViewModelTest {
         runCurrent()
         vm.onEvent(Event.SelectPeriod(d(16)))
         val state = success(vm)
-        assertThat(state.expensesState.filteredExpenses.map { it.id }).containsExactly(2L, 3L)
+        assertThat(state.dayGroups.flatMap { g -> g.expenses.map { it.id } }).containsExactly(3L, 2L)
         job.cancel()
     }
 
@@ -173,7 +173,7 @@ class AnalysisViewModelTest {
         val state = success(vm)
         assertThat(state.historyState.periods).isNotEmpty()
         assertThat(state.historyState.periods.map { it.total }.distinct()).containsExactly(0L)
-        assertThat(state.expensesState.filteredExpenses).isEmpty()
+        assertThat(state.dayGroups).isEmpty()
         job.cancel()
     }
 

@@ -81,7 +81,7 @@ fun SpendingHistoryChart(
 
     val lineColor = MaterialTheme.colorScheme.onSurfaceVariant
     val selectedColor = MaterialTheme.colorScheme.primary
-    val mutedColor = MaterialTheme.colorScheme.secondaryContainer
+    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val barSlot = maxWidth / barsInView(granularity)
@@ -135,7 +135,11 @@ private fun Bar(
     onClick: () -> Unit,
     locale: Locale,
 ) {
-    val label = barLabel(period.start, granularity, locale)
+    val label = if (granularity == Granularity.WEEK) {
+        cardPeriodLabel(period, granularity, locale)
+    } else {
+        barLabel(period.start, granularity, locale)
+    }
     val amount = period.total.toPeso()
     val fraction = if (maxTotal > 0L) (period.total.toFloat() / maxTotal).coerceIn(0f, 1f) else 0f
     val barHeight by animateDpAsState(
@@ -169,7 +173,7 @@ private fun Bar(
         Text(
             text = label,
             fontSize = 11.sp,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Clip,
             textAlign = TextAlign.Center,
             color = if (selected) selectedColor else MaterialTheme.colorScheme.onSurfaceVariant,

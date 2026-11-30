@@ -1,7 +1,6 @@
 package com.luna.budgetapp.presentation.screen.analysis
 
 import com.luna.budgetapp.domain.model.Category
-import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.domain.model.Granularity
 import com.luna.budgetapp.domain.model.PeriodChange
 import com.luna.budgetapp.domain.model.PeriodTotal
@@ -14,16 +13,11 @@ sealed interface UiState {
     data class Error(val message: String? = null) : UiState
     data class Success(
         val historyState: HistoryState = HistoryState(),
-        val expensesState: ExpensesState = ExpensesState(),
         val categoryProfileState: CategoryProfileState = CategoryProfileState(),
         val donutState: DonutState = DonutState(),
         val dayGroups: List<DayGroup> = emptyList()
     ) : UiState
 }
-
-data class ExpensesState(
-    val filteredExpenses: List<Expense> = emptyList()
-)
 
 /** [periods] are oldest first; [selected] is the highlighted period and [change] is versus the one before it. */
 data class HistoryState(
