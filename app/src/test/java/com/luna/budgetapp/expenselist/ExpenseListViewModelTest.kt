@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -588,6 +589,144 @@ class ExpenseListViewModelTest {
         val state = viewModel.uiState.value as UiState.Success
         assertThat(state.categoryPreview).isNull()
         assertThat(state.categoryProfileState.activeProfile).isEqualTo("All")
+        job.cancel()
+    }
+
+    private val workMap get() = Category.entries.associateWith { it == Category.FOOD }
+
+    private fun TestScope.collectUi() = launch { viewModel.uiState.collect {} }
+
+    private fun success() = viewModel.uiState.value as UiState.Success
+
+    @Test
+    fun `deleting a non-active profile removes it and keeps the active one`() = runTest {
+        saveWorkProfile()
+        val job = collectUi()
+        runCurrent()
+
+        viewModel.onEvent(Event.DeleteCategoryProfile("Work"))
+        advanceUntilIdle()
+
+        assertThat(success().categoryProfileState.profileList).doesNotContain("Work")
+        assertThat(success().categoryProfileState.activeProfile).isEqualTo("All")
+        job.cancel()
+    }
+
+    @Test
+    fun `deleting the active profile switches to All`() = runTest {
+        saveWorkProfile()
+        val job = collectUi()
+        runCurrent()
+        viewModel.onEvent(Event.ApplyCategoryFilters("Work", workMap))
+        advanceUntilIdle()
+        assertThat(success().categoryProfileState.activeProfile).isEqualTo("Work")
+
+        viewModel.onEvent(Event.DeleteCategoryProfile("Work"))
+        advanceUntilIdle()
+
+        val state = success().categoryProfileState
+        assertThat(state.activeProfile).isEqualTo("All")
+        assertThat(state.profileList).doesNotContain("Work")
+        assertThat(state.selectedCategoryMap.values.all { it }).isTrue()
+        job.cancel()
+    }
+
+    @Test
+    fun `deleting the previewed profile clears the preview`() = runTest {
+        saveWorkProfile()
+        val job = collectUi()
+        runCurrent()
+        viewModel.onEvent(Event.PreviewCategoryProfile("Work"))
+        runCurrent()
+        assertThat(success().categoryPreview).isNotNull()
+
+        viewModel.onEvent(Event.DeleteCategoryProfile("Work"))
+        advanceUntilIdle()
+
+        assertThat(success().categoryPreview).isNull()
+        assertThat(success().categoryProfileState.activeProfile).isEqualTo("All")
+        job.cancel()
+    }
+
+    @Test
+    fun `delete and update of All or Custom are ignored`() = runTest {
+        val job = collectUi()
+        runCurrent()
+
+        viewModel.onEvent(Event.DeleteCategoryProfile("All"))
+        viewModel.onEvent(Event.DeleteCategoryProfile("Custom"))
+        viewModel.onEvent(Event.UpdateCategoryProfile("All", Category.entries.associateWith { false }))
+        viewModel.onEvent(Event.ShowDeleteProfileDialog("All"))
+        advanceUntilIdle()
+
+        val state = success()
+        assertThat(state.categoryProfileState.profileList).contains("All")
+        assertThat(state.categoryProfileState.selectedCategoryMap.values.all { it }).isTrue()
+        assertThat(state.dialogState).isNull()
+        job.cancel()
+    }
+
+    @Test
+    fun `show delete profile dialog sets the confirmation state`() = runTest {
+        saveWorkProfile()
+        val job = collectUi()
+        runCurrent()
+
+        viewModel.onEvent(Event.ShowDeleteProfileDialog("Work"))
+        runCurrent()
+
+        assertThat(success().dialogState).isEqualTo(DialogState.ConfirmDeleteProfile("Work"))
+        job.cancel()
+    }
+
+    @Test
+    fun `updating the active profile changes the filter and keeps its name`() = runTest {
+        saveWorkProfile()
+        val job = collectUi()
+        runCurrent()
+        viewModel.onEvent(Event.ApplyCategoryFilters("Work", workMap))
+        advanceUntilIdle()
+
+        viewModel.onEvent(Event.UpdateCategoryProfile("Work", workMap + (Category.BEVERAGE to true)))
+        advanceUntilIdle()
+
+        val state = success().categoryProfileState
+        assertThat(state.activeProfile).isEqualTo("Work")
+        assertThat(state.selectedCategoryMap[Category.BEVERAGE]).isTrue()
+        job.cancel()
+    }
+
+    @Test
+    fun `updating a non-active profile leaves the active one`() = runTest {
+        saveWorkProfile()
+        val job = collectUi()
+        runCurrent()
+
+        viewModel.onEvent(Event.UpdateCategoryProfile("Work", workMap + (Category.BEVERAGE to true)))
+        advanceUntilIdle()
+
+        assertThat(success().categoryProfileState.activeProfile).isEqualTo("All")
+        val saved = fakeCategoryRepo.getProfile("Work").first()
+        assertThat(saved.first { it.category == Category.BEVERAGE }.isActive).isTrue()
+        job.cancel()
+    }
+
+    @Test
+    fun `save as new trims the name and refuses a taken one`() = runTest {
+        val job = collectUi()
+        runCurrent()
+
+        viewModel.onEvent(Event.SaveCategoryProfile("  Weekends ", workMap))
+        advanceUntilIdle()
+        assertThat(success().categoryProfileState.profileList).contains("Weekends")
+
+        saveWorkProfile()
+        viewModel.onEvent(Event.SaveCategoryProfile("work", workMap + (Category.FOOD to false)))
+        advanceUntilIdle()
+
+        val work = fakeCategoryRepo.getProfile("Work").first()
+        assertThat(work.first { it.category == Category.FOOD }.isActive).isTrue()
+        assertThat(success().categoryProfileState.profileList).doesNotContain("work")
         job.cancel()
     }
 
