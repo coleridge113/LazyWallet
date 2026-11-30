@@ -11,7 +11,6 @@ Open features, one row each. Design lives in the linked spec, the build steps in
 | F07 | Adaptive layouts | Later | – | – | Only if tablets/landscape matter |
 | F09 | Guest to account upgrade (Cloud Sync page) | Idea | – | – | Brainstorm spec (direction agreed 2026-11-25) |
 | F11 | Write-failure feedback | Idea | – | – | Your call: snackbar vs dialog for failed saves/deletes (ties to P18/F05); then brainstorm |
-| F17 | UI rebuild: Analysis screen (donut card + filtered day-grouped list + entry from Expenses) | Building | [design](../docs/superpowers/specs/2026-11-30-analysis-redesign-design.md) | [plan](../docs/superpowers/plans/2026-11-30-analysis-redesign.md) | [PR #17](https://github.com/coleridge113/LazyWallet/pull/17) open (P42, P43 parked). Next: device check, then merge |
 
 New features get the next F ID. Seed notes are folded into the spec by brainstorming, then deleted here. Done rows move to Features-done.md.
 
