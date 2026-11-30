@@ -1,10 +1,5 @@
 package com.luna.budgetapp.presentation.screen.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -35,8 +30,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -84,7 +79,7 @@ fun CategoryFilterDialog(
     val updateText = stringResource(R.string.btn_update)
     val saveAsNewText = stringResource(R.string.btn_save_as_new)
 
-    var tempMap by remember(selectedCategoryMap) { mutableStateOf(selectedCategoryMap) }
+    var tempMap by remember(selectedProfile, selectedCategoryMap) { mutableStateOf(selectedCategoryMap) }
     var profileTitle by remember(selectedProfile, selectedCategoryMap) { mutableStateOf(selectedProfile) }
     var isSaveMode by remember { mutableStateOf(false) }
     var profileNameInput by remember { mutableStateOf("") }
@@ -111,27 +106,27 @@ fun CategoryFilterDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(bottom = 4.dp)
                     ) {
-                    CategoryProfileSelectorDropdown(
-                        selectedProfile = profileTitle,
-                        profileList = profileList,
-                        onSelectedChange = { name ->
-                            if (name == selectedProfile) {
-                                // Same profile as shown: state won't change, so reset local edits here.
-                                tempMap = selectedCategoryMap
-                                profileTitle = name
-                            } else {
-                                onSelectedChange(name)
+                        CategoryProfileSelectorDropdown(
+                            selectedProfile = profileTitle,
+                            profileList = profileList,
+                            onSelectedChange = { name ->
+                                if (name == selectedProfile) {
+                                    // Same profile as shown: state won't change, so reset local edits here.
+                                    tempMap = selectedCategoryMap
+                                    profileTitle = name
+                                } else {
+                                    onSelectedChange(name)
+                                }
+                            }
+                        )
+                        if (savedProfile) {
+                            IconButton(onClick = { onDelete(selectedProfile) }) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Delete,
+                                    contentDescription = stringResource(R.string.cd_delete_profile)
+                                )
                             }
                         }
-                    )
-                    if (savedProfile) {
-                        IconButton(onClick = { onDelete(selectedProfile) }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Delete,
-                                contentDescription = stringResource(R.string.cd_delete_profile)
-                            )
-                        }
-                    }
                     }
 
                     HorizontalDivider(
@@ -192,7 +187,10 @@ fun CategoryFilterDialog(
 
                         if (profileTitle == customText || (savedProfile && edited)) {
                             Button(
-                                onClick = { isSaveMode = true }
+                                onClick = {
+                                    profileNameInput = ""
+                                    isSaveMode = true
+                                }
                             ) {
                                 Text(text = saveAsNewText)
                             }

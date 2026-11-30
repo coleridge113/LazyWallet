@@ -346,13 +346,16 @@ class ExpenseListViewModel(
     private fun deleteCategoryProfile(profileName: String) {
         if (!isSavedProfile(profileName)) return
         viewModelScope.launch {
-            val active = readProfileOrNull { profileUseCases.getActiveCategoryProfile().first() }
-                ?: return@launch
-            // Switch away first so the active profile never points at a deleted one.
-            if (active == profileName) profileUseCases.setActiveCategoryProfile(ALL)
-            profileUseCases.deleteCategoryProfile(profileName)
-            _categoryPreview.value = null
-            dismissDialog()
+            try {
+                val active = readProfileOrNull { profileUseCases.getActiveCategoryProfile().first() }
+                    ?: return@launch
+                // Switch away first so the active profile never points at a deleted one.
+                if (active == profileName) profileUseCases.setActiveCategoryProfile(ALL)
+                profileUseCases.deleteCategoryProfile(profileName)
+                _categoryPreview.value = null
+            } finally {
+                dismissDialog()
+            }
         }
     }
 

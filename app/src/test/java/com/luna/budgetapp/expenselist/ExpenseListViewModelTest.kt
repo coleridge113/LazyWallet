@@ -363,6 +363,14 @@ class ExpenseListViewModelTest {
         )
     }
 
+    private suspend fun saveHomeProfile() {
+        fakeCategoryRepo.saveProfile(
+            Category.entries.map {
+                com.luna.budgetapp.domain.model.CategoryFilter("Home", it, it == Category.HOUSE)
+            }
+        )
+    }
+
     @Test
     fun `previewing a profile exposes its map and keeps the active profile`() = runTest {
         saveWorkProfile()
@@ -601,14 +609,20 @@ class ExpenseListViewModelTest {
     @Test
     fun `deleting a non-active profile removes it and keeps the active one`() = runTest {
         saveWorkProfile()
+        saveHomeProfile()
         val job = collectUi()
         runCurrent()
+        viewModel.onEvent(
+            Event.ApplyCategoryFilters("Home", Category.entries.associateWith { it == Category.HOUSE })
+        )
+        advanceUntilIdle()
+        assertThat(success().categoryProfileState.activeProfile).isEqualTo("Home")
 
         viewModel.onEvent(Event.DeleteCategoryProfile("Work"))
         advanceUntilIdle()
 
         assertThat(success().categoryProfileState.profileList).doesNotContain("Work")
-        assertThat(success().categoryProfileState.activeProfile).isEqualTo("All")
+        assertThat(success().categoryProfileState.activeProfile).isEqualTo("Home")
         job.cancel()
     }
 
@@ -640,9 +654,13 @@ class ExpenseListViewModelTest {
         runCurrent()
         assertThat(success().categoryPreview).isNotNull()
 
+        viewModel.onEvent(Event.ShowDeleteProfileDialog("Work"))
+        runCurrent()
+        assertThat(success().dialogState).isEqualTo(DialogState.ConfirmDeleteProfile("Work"))
         viewModel.onEvent(Event.DeleteCategoryProfile("Work"))
         advanceUntilIdle()
 
+        assertThat(success().dialogState).isNull()
         assertThat(success().categoryPreview).isNull()
         assertThat(success().categoryProfileState.activeProfile).isEqualTo("All")
         job.cancel()
@@ -686,10 +704,14 @@ class ExpenseListViewModelTest {
         runCurrent()
         viewModel.onEvent(Event.ApplyCategoryFilters("Work", workMap))
         advanceUntilIdle()
+        viewModel.onEvent(Event.PreviewCategoryProfile("Work"))
+        runCurrent()
+        assertThat(success().categoryPreview).isNotNull()
 
         viewModel.onEvent(Event.UpdateCategoryProfile("Work", workMap + (Category.BEVERAGE to true)))
         advanceUntilIdle()
 
+        assertThat(success().categoryPreview).isNull()
         val state = success().categoryProfileState
         assertThat(state.activeProfile).isEqualTo("Work")
         assertThat(state.selectedCategoryMap[Category.BEVERAGE]).isTrue()
