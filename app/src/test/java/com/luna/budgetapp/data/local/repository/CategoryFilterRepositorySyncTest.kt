@@ -10,6 +10,7 @@ import com.luna.budgetapp.data.local.dao.CategoryFilterDao
 import com.luna.budgetapp.data.local.entity.CategoryFilterEntity
 import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.domain.model.CategoryFilter
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -39,7 +40,7 @@ class CategoryFilterRepositorySyncTest {
         every { currentUser } returns mockk { every { uid } returns "user" }
     }
     private val dao = mockk<CategoryFilterDao>(relaxed = true) {
-        every { getAllFiltersOnce() } returns listOf(
+        coEvery { getAllFiltersOnce() } returns listOf(
             CategoryFilterEntity("Custom", category, true)
         )
     }
