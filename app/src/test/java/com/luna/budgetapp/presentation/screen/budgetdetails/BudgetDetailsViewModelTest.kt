@@ -10,6 +10,7 @@ import com.luna.budgetapp.domain.model.DateFilter
 import com.luna.budgetapp.domain.repository.FakeBudgetRepository
 import com.luna.budgetapp.domain.repository.FakeExpenseRepository
 import com.luna.budgetapp.domain.usecase.BudgetUseCases
+import com.luna.budgetapp.domain.usecase.budget.GetBudgetHistoryUseCase
 import com.luna.budgetapp.domain.usecase.ExpenseUseCases
 import com.luna.budgetapp.domain.usecase.budget.GetBudgetByIdUseCase
 import com.luna.budgetapp.domain.usecase.expense.GetExpensesByDateRangeUseCase
@@ -37,6 +38,7 @@ class BudgetDetailsViewModelTest {
             updateBudget = mockk(),
             getAllBudget = mockk(),
             deleteBudget = mockk(),
+            getBudgetHistory = GetBudgetHistoryUseCase(budgetRepo),
         )
         val expenseUseCases = ExpenseUseCases(
             addExpense = mockk(),
@@ -71,7 +73,7 @@ class BudgetDetailsViewModelTest {
         runCurrent()
         assertThat(vm.uiState.value).isInstanceOf(UiState.Error::class.java)
 
-        budgetRepo.insertBudget(Budget(name = "Food", limit = 1000L, frequency = DateFilter.Monthly, interactors = emptyList(), startDate = java.time.LocalDate.now()))
+        budgetRepo.insertBudget(Budget(name = "Food", limit = 1000L, frequency = DateFilter.Monthly, interactors = emptyList(), startDate = java.time.LocalDate.now()), java.time.LocalDate.now())
         vm.onEvent(Event.Retry)
         runCurrent()
 
@@ -81,7 +83,7 @@ class BudgetDetailsViewModelTest {
 
     @Test
     fun `date range is restored from saved state`() = runTest {
-        budgetRepo.insertBudget(Budget(name = "Food", limit = 1000L, frequency = DateFilter.Monthly, interactors = listOf(Category.FOOD), startDate = java.time.LocalDate.now()))
+        budgetRepo.insertBudget(Budget(name = "Food", limit = 1000L, frequency = DateFilter.Monthly, interactors = listOf(Category.FOOD), startDate = java.time.LocalDate.now()), java.time.LocalDate.now())
         expenseRepo.addExpense(Expense(amount = 100L, category = Category.FOOD, type = "Jan", date = java.time.LocalDateTime.of(2026, 1, 15, 12, 0)))
         val vm = viewModel(
             mapOf("range_start" to "2026-01-01T00:00", "range_end" to "2026-01-31T23:59:59.999999999")

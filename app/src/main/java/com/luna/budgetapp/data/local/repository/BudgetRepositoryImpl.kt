@@ -6,10 +6,11 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.luna.budgetapp.data.firebase.toFirestoreModel
 import com.luna.budgetapp.data.local.dao.BudgetDao
 import com.luna.budgetapp.data.local.entity.BudgetEntity
-import com.luna.budgetapp.data.local.entity.BudgetInteractorCategoryEntity
 import com.luna.budgetapp.data.mapper.toEntity
 import com.luna.budgetapp.data.mapper.toModel
 import com.luna.budgetapp.domain.model.Budget
+import com.luna.budgetapp.domain.model.BudgetVersion
+import com.luna.budgetapp.domain.model.withSaved
 import kotlinx.coroutines.flow.Flow
 import com.luna.budgetapp.domain.repository.BudgetRepository
 import kotlinx.coroutines.Dispatchers
@@ -45,18 +46,21 @@ class BudgetRepositoryImpl(
             .flowOn(Dispatchers.IO)
     }
 
-    override suspend fun insertBudget(budget: Budget) {
+    override fun getBudgetHistory(budgetId: Long): Flow<List<BudgetVersion>> {
+        return dao.getVersions(budgetId)
+            .map { list -> list.map { it.toModel() } }
+            .flowOn(Dispatchers.IO)
+    }
+
+    override suspend fun insertBudget(budget: Budget, versionStart: LocalDate) {
         val userId = auth.currentUser?.uid
         val remoteId = UUID.randomUUID().toString()
 
-        val generatedId = dao.insertBudget(budget.toEntity().copy(remoteId = remoteId))
-        val interactionEntities = budget.interactors.map { category ->
-            BudgetInteractorCategoryEntity(
-                budgetId = generatedId,
-                category = category
-            )
-        }
-        dao.insertInteractors(interactionEntities)
+        val generatedId = dao.insertBudgetWithVersions(
+            budget = budget.toEntity().copy(remoteId = remoteId),
+            interactors = budget.interactors,
+            versions = emptyList<BudgetVersion>().withSaved(budget.toVersion(versionStart))
+        )
 
         if (userId != null) {
             try {
@@ -73,7 +77,7 @@ class BudgetRepositoryImpl(
         }
     }
 
-    override suspend fun updateBudget(budget: Budget) {
+    override suspend fun updateBudget(budget: Budget, versionStart: LocalDate) {
         val oldWithChildren = dao.getBudgetWithInteractorsByIdOnce(budget.id)
             ?: throw IllegalArgumentException("Budget not found")
 
@@ -90,13 +94,11 @@ class BudgetRepositoryImpl(
             endDate = budget.endDate
         )
 
-        dao.updateBudget(updatedParent)
+        val versions = dao.getVersionsOnce(budget.id)
+            .map { it.toModel() }
+            .withSaved(budget.toVersion(versionStart))
 
-        dao.clearInteractors(budget.id)
-        val interactorEntities = budget.interactors.map { category ->
-            BudgetInteractorCategoryEntity(budgetId = budget.id, category = category)
-        }
-        dao.insertInteractors(interactorEntities)
+        dao.updateBudgetWithVersions(updatedParent, budget.interactors, versions)
 
         if (userId != null && remoteId != null) {
             try {
@@ -128,59 +130,6 @@ class BudgetRepositoryImpl(
         }
     }
 
-    override suspend fun updateBudgetWithHistory(currentBudget: Budget, newLimit: Long) {
-        val oldWithChildren = dao.getBudgetWithInteractorsByIdOnce(currentBudget.id)
-            ?: throw IllegalArgumentException("Budget not found")
-
-        val userId = auth.currentUser?.uid
-        val today = LocalDate.now()
-        val yesterday = today.minusDays(1)
-
-        val oldRemoteId = oldWithChildren.budget.remoteId
-        val newRemoteId = UUID.randomUUID().toString()
-
-        val oldEntity = BudgetEntity(
-            id = currentBudget.id,
-            remoteId = oldRemoteId,
-            limit = currentBudget.limit,
-            name = currentBudget.name,
-            frequency = currentBudget.frequency,
-            startDate = currentBudget.startDate,
-            endDate = yesterday
-        )
-
-        val newEntity = BudgetEntity(
-            id = 0,
-            remoteId = newRemoteId,
-            limit = newLimit,
-            name = currentBudget.name,
-            frequency = currentBudget.frequency,
-            startDate = today,
-            endDate = null
-        )
-
-        dao.updateBudgetVersionWithInteractors(
-            oldBudget = oldEntity,
-            newBudget = newEntity,
-            newInteractors = currentBudget.interactors
-        )
-
-        if (userId != null) {
-            try {
-                if (oldRemoteId != null) {
-                    val oldFirestoreModel = oldEntity.toFirestoreModel(currentBudget.interactors)
-                    firestore.collection("users").document(userId)
-                        .collection("budgets").document(oldRemoteId)
-                        .set(oldFirestoreModel)
-                }
-
-                val newFirestoreModel = newEntity.toFirestoreModel(currentBudget.interactors)
-                firestore.collection("users").document(userId)
-                    .collection("budgets").document(newRemoteId)
-                    .set(newFirestoreModel)
-            } catch (e: Exception) {
-                Log.e("Sync", "Failed to sync budget versioning", e)
-            }
-        }
-    }
+    private fun Budget.toVersion(startDate: LocalDate) =
+        BudgetVersion(startDate, limit, interactors)
 }

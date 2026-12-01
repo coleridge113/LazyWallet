@@ -40,4 +40,38 @@ class SaveBudgetFormUseCaseTest {
         assertThat(updated.name).isEqualTo("Food2")
         assertThat(updated.limit).isEqualTo(2000L)
     }
+
+    @Test
+    fun `saving writes one history entry per period, starting at the period start`() = runTest {
+        clock.current = Instant.parse("2026-12-15T12:00:00Z")
+
+        useCase(0, "Bills", "15000", DateFilter.Monthly, categories)
+        val id = repo.getBudgets().first().single().id
+
+        val created = repo.getBudgetHistory(id).first().single()
+        assertThat(created.startDate).isEqualTo(LocalDate.of(2026, 12, 1))
+        assertThat(created.limit).isEqualTo(1_500_000L)
+        assertThat(created.interactors).containsExactly(Category.FOOD)
+
+        useCase(id, "Bills", "10000", DateFilter.Monthly, categories)
+
+        val updated = repo.getBudgetHistory(id).first().single()
+        assertThat(updated.startDate).isEqualTo(LocalDate.of(2026, 12, 1))
+        assertThat(updated.limit).isEqualTo(1_000_000L)
+    }
+
+    @Test
+    fun `changing daily to monthly mid-month replaces the later daily entries`() = runTest {
+        clock.current = Instant.parse("2026-12-15T12:00:00Z")
+        useCase(0, "Bills", "500", DateFilter.Daily, categories)
+        val id = repo.getBudgets().first().single().id
+        assertThat(repo.getBudgetHistory(id).first().single().startDate)
+            .isEqualTo(LocalDate.of(2026, 12, 15))
+
+        useCase(id, "Bills", "10000", DateFilter.Monthly, categories)
+
+        val entry = repo.getBudgetHistory(id).first().single()
+        assertThat(entry.startDate).isEqualTo(LocalDate.of(2026, 12, 1))
+        assertThat(entry.limit).isEqualTo(1_000_000L)
+    }
 }

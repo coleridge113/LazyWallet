@@ -10,6 +10,7 @@ import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.domain.repository.FakeBudgetRepository
 import com.luna.budgetapp.domain.repository.FakeExpenseRepository
 import com.luna.budgetapp.domain.usecase.BudgetUseCases
+import com.luna.budgetapp.domain.usecase.budget.GetBudgetHistoryUseCase
 import com.luna.budgetapp.domain.usecase.ExpenseUseCases
 import com.luna.budgetapp.domain.usecase.budget.SaveBudgetFormUseCase
 import com.luna.budgetapp.domain.usecase.budget.SaveBudgetUseCase
@@ -47,6 +48,7 @@ class BudgetViewModelTest {
             updateBudget = UpdateBudgetUseCase(budgetRepo),
             getAllBudget = com.luna.budgetapp.domain.usecase.budget.GetAllBudgetUseCase(budgetRepo),
             deleteBudget = mockk(),
+            getBudgetHistory = GetBudgetHistoryUseCase(budgetRepo),
         )
         val expenseUseCases = ExpenseUseCases(
             addExpense = mockk(),
@@ -147,7 +149,8 @@ class BudgetViewModelTest {
             Budget(
                 limit = 100_000L, name = "Food", frequency = DateFilter.Monthly,
                 interactors = listOf(Category.FOOD), startDate = LocalDate.of(2026, 3, 1)
-            )
+            ),
+            versionStart = LocalDate.of(2026, 3, 1)
         )
         val vm = viewModel()
         val job = launch { vm.uiState.collect {} }

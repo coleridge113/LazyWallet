@@ -2,6 +2,7 @@ package com.luna.budgetapp.domain.usecase
 
 import com.luna.budgetapp.domain.usecase.budget.GetAllBudgetUseCase
 import com.luna.budgetapp.domain.usecase.budget.GetBudgetByIdUseCase
+import com.luna.budgetapp.domain.usecase.budget.GetBudgetHistoryUseCase
 import com.luna.budgetapp.domain.usecase.budget.SaveBudgetFormUseCase
 import com.luna.budgetapp.domain.usecase.budget.SaveBudgetUseCase
 import com.luna.budgetapp.domain.usecase.budget.UpdateBudgetUseCase
@@ -14,4 +15,5 @@ data class BudgetUseCases(
     val updateBudget: UpdateBudgetUseCase,
     val getAllBudget: GetAllBudgetUseCase,
     val deleteBudget: DeleteBudgetUseCase,
+    val getBudgetHistory: GetBudgetHistoryUseCase,
 )

@@ -9,7 +9,12 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.luna.budgetapp.data.local.entity.BudgetEntity
 import com.luna.budgetapp.data.local.entity.BudgetInteractorCategoryEntity
+import com.luna.budgetapp.data.local.entity.BudgetVersionCategoryEntity
+import com.luna.budgetapp.data.local.entity.BudgetVersionEntity
+import com.luna.budgetapp.data.local.entity.BudgetVersionWithCategories
 import com.luna.budgetapp.data.local.entity.BudgetWithInteractors
+import com.luna.budgetapp.data.mapper.toEntity
+import com.luna.budgetapp.domain.model.BudgetVersion
 import com.luna.budgetapp.domain.model.Category
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
@@ -54,12 +59,6 @@ interface BudgetDao {
     @Update
     suspend fun updateBudget(budget: BudgetEntity)
 
-    @Transaction
-    suspend fun updateBudgetVersion(oldBudget: BudgetEntity, newBudget: BudgetEntity) {
-        updateBudget(oldBudget)
-        insertBudget(newBudget)
-    }
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertInteractors(interactors: List<BudgetInteractorCategoryEntity>)
 
@@ -81,17 +80,55 @@ interface BudgetDao {
     suspend fun clearInteractors(budgetId: Long)
 
     @Transaction
-    suspend fun updateBudgetVersionWithInteractors(
-        oldBudget: BudgetEntity,
-        newBudget: BudgetEntity,
-        newInteractors: List<Category>
-    ) {
-        updateBudget(oldBudget)
-        val newId = insertBudget(newBudget)
-        val childEntities = newInteractors.map { category ->
-            BudgetInteractorCategoryEntity(budgetId = newId, category = category)
+    @Query("SELECT * FROM budget_version WHERE budget_id = :budgetId ORDER BY start_date")
+    fun getVersions(budgetId: Long): Flow<List<BudgetVersionWithCategories>>
+
+    @Transaction
+    @Query("SELECT * FROM budget_version WHERE budget_id = :budgetId ORDER BY start_date")
+    suspend fun getVersionsOnce(budgetId: Long): List<BudgetVersionWithCategories>
+
+    @Insert
+    suspend fun insertVersion(version: BudgetVersionEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertVersionCategories(categories: List<BudgetVersionCategoryEntity>)
+
+    @Query("DELETE FROM budget_version WHERE budget_id = :budgetId")
+    suspend fun deleteVersions(budgetId: Long)
+
+    @Transaction
+    suspend fun replaceVersions(budgetId: Long, versions: List<BudgetVersion>) {
+        deleteVersions(budgetId)
+        versions.forEach { version ->
+            val versionId = insertVersion(version.toEntity(budgetId))
+            insertVersionCategories(
+                version.interactors.map { BudgetVersionCategoryEntity(versionId, it) }
+            )
         }
-        insertInteractors(childEntities)
+    }
+
+    @Transaction
+    suspend fun insertBudgetWithVersions(
+        budget: BudgetEntity,
+        interactors: List<Category>,
+        versions: List<BudgetVersion>
+    ): Long {
+        val id = insertBudget(budget)
+        insertInteractors(interactors.map { BudgetInteractorCategoryEntity(id, it) })
+        replaceVersions(id, versions)
+        return id
+    }
+
+    @Transaction
+    suspend fun updateBudgetWithVersions(
+        budget: BudgetEntity,
+        interactors: List<Category>,
+        versions: List<BudgetVersion>
+    ) {
+        updateBudget(budget)
+        clearInteractors(budget.id)
+        insertInteractors(interactors.map { BudgetInteractorCategoryEntity(budget.id, it) })
+        replaceVersions(budget.id, versions)
     }
 
     @Delete

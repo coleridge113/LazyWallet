@@ -1,7 +1,9 @@
 package com.luna.budgetapp.domain.repository
 
 import com.luna.budgetapp.domain.model.Budget
+import com.luna.budgetapp.domain.model.BudgetVersion
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 interface BudgetRepository {
 
@@ -11,14 +13,14 @@ interface BudgetRepository {
 
     fun getBudgetById(budgetId: Long): Flow<Budget>
 
-    suspend fun insertBudget(budget: Budget)
+    /** Ascending by start date. */
+    fun getBudgetHistory(budgetId: Long): Flow<List<BudgetVersion>>
 
-    suspend fun updateBudget(budget: Budget)
+    /** Also starts the budget's history with its limit and categories at [versionStart]. */
+    suspend fun insertBudget(budget: Budget, versionStart: LocalDate)
+
+    /** Also saves the limit and categories to the history at [versionStart]. */
+    suspend fun updateBudget(budget: Budget, versionStart: LocalDate)
 
     suspend fun deleteBudget(budget: Budget)
-
-    suspend fun updateBudgetWithHistory(
-        currentBudget: Budget,
-        newLimit: Long
-    )
 }
