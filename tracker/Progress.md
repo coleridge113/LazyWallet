@@ -4,6 +4,7 @@ What each session did, newest first.
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-01 | F19 | PR #19 merged (`f595899`); F19 marked done. Edit-then-last-month and cloud round-trip checks not reported. |
 | 2026-12-01 | F19 | Pushed and opened PR #19. Not merged. |
 | 2026-12-01 | F19 | Spec and plan approved; build finished on `feat/budget-dialog-history` (4 tasks, reviews clean, final review "with fixes" + one fix wave; 266 tests passing). 6→7 upgrade checked on an emulator with 5 existing budgets. Not pushed; saving an edit not tried on a device. |
 | 2026-12-01 | F18 | PR #18 merged (`fd45050`); F18 marked done. Device check not reported. |
@@ -53,4 +54,3 @@ What each session did, newest first.
 | 2026-11-25 | P15 | One budget card: deleted preview-only old `BudgetCard`, renamed `BudgetCard2` to `BudgetCard` (BudgetRoute updated), progress bar `fillMaxWidth` (was 300dp), card `heightIn(min = 160.dp)` (was fixed), category grid replaced by `FlowRow` (wraps, 16dp/4dp gaps, full width instead of 80%), header name/frequency in a weighted Row so the menu stays visible. One preview kept. testDebugUnitTest and assembleDebug pass. Not committed. |
 | 2026-11-25 | F08 | Done: branch `polish/presentation-fixes` pushed, PR #3 opened against master (tracker refactor + polish P04–P13, paging bump). Merge link to fill in once merged. |
 | 2026-11-25 | F08 | build finished: checker, task-runner plan-task mode, handover + project-tracker rewritten, instructions/CLAUDE.md updated, final-review fixes applied. |
-| 2026-11-25 | F08 | Tracker migrated to the feature layout: new Features.md (F01-F07 from old Plan/Polish items, with seed notes), Features-done.md (T01), Polish-done.md (P04, P05, P07, P08, P09, P11, P12, P13), trimmed Polish.md and Spec.md, Plan.md removed. Instructions file and CLAUDE.md still describe the old layout (later tasks). |

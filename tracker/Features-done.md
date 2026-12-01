@@ -4,6 +4,7 @@ Finished features, newest first.
 
 | ID | Feature | Done | Spec | Plan | Merge |
 |---|---|---|---|---|---|
+| F19 | Budget dialog restyle + budget history (past periods keep their amount and categories) | 2026-12-01 | [design](../docs/superpowers/specs/2026-12-01-budget-dialog-and-history-design.md) | [plan](../docs/superpowers/plans/2026-12-01-budget-dialog-and-history.md) | PR #19 merged 2026-12-01 (`f595899`) |
 | F18 | Edit and delete category profiles | 2026-12-01 | [design](../docs/superpowers/specs/2026-12-01-delete-category-profiles-design.md) | [plan](../docs/superpowers/plans/2026-12-01-delete-category-profiles.md) | PR #18 merged 2026-12-01 (`fd45050`) |
 | F17 | UI rebuild: Analysis screen (donut card + filtered day-grouped list + entry from Expenses) | 2026-12-01 | [design](../docs/superpowers/specs/2026-11-30-analysis-redesign-design.md) | [plan](../docs/superpowers/plans/2026-11-30-analysis-redesign.md) | PR #17 merged 2026-12-01 (`f2046a1`) |
 | F16 | UI rebuild: Expenses screen (grouped timeline + filter chips + filter dialog restyle) | 2026-11-30 | [design](../docs/superpowers/specs/2026-11-29-expenses-redesign-design.md) | [plan](../docs/superpowers/plans/2026-11-29-expenses-redesign.md) | PR #15 merged 2026-11-30 (`a1e486d`) |
