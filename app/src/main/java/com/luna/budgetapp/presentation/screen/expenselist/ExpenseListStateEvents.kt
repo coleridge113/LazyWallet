@@ -51,6 +51,7 @@ data class CategoryProfileState(
 
 sealed interface DialogState {
     data class ConfirmDeleteExpense(val expenseId: Long) : DialogState
+    data class ConfirmDeleteProfile(val profileName: String) : DialogState
     data class ExpenseForm(
         val selectedExpense: Expense,
         val isSaving: Boolean = false
@@ -68,6 +69,11 @@ sealed interface Event {
     data class PreviewCategoryProfile(val profileName: String) : Event
     data object ClearCategoryPreview : Event
     data class DeleteCategoryProfile(val profileName: String) : Event
+    data class ShowDeleteProfileDialog(val profileName: String) : Event
+    data class UpdateCategoryProfile(
+        val profileName: String,
+        val selectedCategoryMap: Map<Category, Boolean>
+    ) : Event
     data class ShowExpenseForm(val selectedExpense: Expense) : Event
     data class EditExpense(
         val expenseId: Long,

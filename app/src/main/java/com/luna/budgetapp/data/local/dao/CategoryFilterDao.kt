@@ -28,7 +28,7 @@ interface CategoryFilterDao {
     suspend fun deleteProfile(profileName: String)
 
     @Query("SELECT * FROM category_filter")
-    fun getAllFiltersOnce(): List<CategoryFilterEntity>
+    suspend fun getAllFiltersOnce(): List<CategoryFilterEntity>
 
     @Query("DELETE FROM category_filter")
     fun deleteAll()

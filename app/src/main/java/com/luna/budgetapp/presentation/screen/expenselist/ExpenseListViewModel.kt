@@ -18,6 +18,8 @@ import com.luna.budgetapp.domain.usecase.ExpenseUseCases
 import com.luna.budgetapp.domain.usecase.ProfileUseCases
 import com.luna.budgetapp.domain.utils.parseAmountExpression
 import com.luna.budgetapp.domain.utils.toCategoryMap
+import com.luna.budgetapp.presentation.screen.components.isSavedProfile
+import com.luna.budgetapp.presentation.screen.components.profileNameError
 import com.luna.budgetapp.presentation.screen.expenselist.model.CategoryChip
 import com.luna.budgetapp.presentation.screen.expenselist.model.ExpenseListItem
 import com.luna.budgetapp.presentation.screen.expenselist.model.buildCategoryChips
@@ -185,6 +187,8 @@ class ExpenseListViewModel(
             Event.ClearCategoryPreview -> _categoryPreview.value = null
             is Event.SaveCategoryProfile -> saveCategoryProfile(event.profileName, event.selectedCategoryMap)
             is Event.DeleteCategoryProfile -> deleteCategoryProfile(event.profileName)
+            is Event.ShowDeleteProfileDialog -> showDeleteProfileDialog(event.profileName)
+            is Event.UpdateCategoryProfile -> updateCategoryProfile(event.profileName, event.selectedCategoryMap)
         }
     }
 
@@ -300,9 +304,28 @@ class ExpenseListViewModel(
         categoryMap: Map<Category, Boolean>
     ) {
         viewModelScope.launch {
-            saveCategoryProfileInternal(profileName, categoryMap)
+            val existing = readProfileOrNull { profileUseCases.getCategoryProfiles().first() }
+                ?: return@launch
+            if (profileNameError(profileName, existing) != null) return@launch
+            saveCategoryProfileInternal(profileName.trim(), categoryMap)
             dismissDialog()
         }
+    }
+
+    private fun updateCategoryProfile(
+        profileName: String,
+        categoryMap: Map<Category, Boolean>
+    ) {
+        if (!isSavedProfile(profileName)) return
+        viewModelScope.launch {
+            saveCategoryProfileInternal(profileName, categoryMap)
+        }
+        _categoryPreview.value = null
+    }
+
+    private fun showDeleteProfileDialog(profileName: String) {
+        if (!isSavedProfile(profileName)) return
+        _dialogState.update { DialogState.ConfirmDeleteProfile(profileName) }
     }
 
     private suspend fun saveCategoryProfileInternal(
@@ -321,8 +344,18 @@ class ExpenseListViewModel(
     }
 
     private fun deleteCategoryProfile(profileName: String) {
+        if (!isSavedProfile(profileName)) return
         viewModelScope.launch {
-            profileUseCases.deleteCategoryProfile(profileName)
+            try {
+                val active = readProfileOrNull { profileUseCases.getActiveCategoryProfile().first() }
+                    ?: return@launch
+                // Switch away first so the active profile never points at a deleted one.
+                if (active == profileName) profileUseCases.setActiveCategoryProfile(ALL)
+                profileUseCases.deleteCategoryProfile(profileName)
+                _categoryPreview.value = null
+            } finally {
+                dismissDialog()
+            }
         }
     }
 
