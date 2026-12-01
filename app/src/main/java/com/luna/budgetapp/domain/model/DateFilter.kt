@@ -174,20 +174,6 @@ sealed class DateFilter {
         }
     }
 
-    companion object {
-        val budgetFrequencies by lazy {
-            listOf(
-                Daily,
-                Weekly,
-                BiWeekly,
-                Monthly,
-                Quarterly,
-                BiYearly,
-                Yearly,
-                Custom()
-            )
-        }
-    }
 }
 
 fun String.getDateFilter(): DateFilter {
