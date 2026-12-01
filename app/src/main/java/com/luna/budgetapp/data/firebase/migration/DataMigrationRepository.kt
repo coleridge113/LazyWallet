@@ -9,6 +9,7 @@ import com.luna.budgetapp.data.firebase.models.CategoryFilter
 import com.luna.budgetapp.data.firebase.models.Expense
 import com.luna.budgetapp.data.firebase.models.ExpensePreset
 import com.luna.budgetapp.data.mapper.normalizeCloudPresetOrder
+import com.luna.budgetapp.data.firebase.historyOrSeed
 import com.luna.budgetapp.data.firebase.toEntity
 import com.luna.budgetapp.data.firebase.toFirestoreModel
 import com.luna.budgetapp.data.local.dao.BudgetDao
@@ -108,7 +109,9 @@ class DataMigrationRepository(
             expenseDao.addExpenses(expenses.map { it.toEntity() })
             expensePresetDao.addExpensePresets(normalizeCloudPresetOrder(presets))
             categoryFilterDao.upsertAll(filters.map { it.toEntity() })
-            budgetDao.insertBudgetsWithInteractors(budgets.map { it.toEntity() to it.interactors })
+            budgetDao.insertBudgetsWithInteractors(
+                budgets.map { Triple(it.toEntity(), it.interactors, it.historyOrSeed()) }
+            )
 
             Log.d("Sync", "Successfully synced data from cloud to local.")
         } catch (e: Exception) {

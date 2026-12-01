@@ -1,6 +1,7 @@
 package com.luna.budgetapp.data.firebase
 
 import com.luna.budgetapp.data.firebase.models.Budget
+import com.luna.budgetapp.data.firebase.models.BudgetVersionDoc
 import com.luna.budgetapp.data.firebase.models.CategoryFilter
 import com.luna.budgetapp.data.firebase.models.Expense
 import com.luna.budgetapp.data.firebase.models.ExpensePreset
@@ -8,6 +9,8 @@ import com.luna.budgetapp.data.local.entity.BudgetEntity
 import com.luna.budgetapp.data.local.entity.CategoryFilterEntity
 import com.luna.budgetapp.data.local.entity.ExpenseEntity
 import com.luna.budgetapp.data.local.entity.ExpensePresetEntity
+import com.luna.budgetapp.domain.model.BUDGET_HISTORY_EPOCH
+import com.luna.budgetapp.domain.model.BudgetVersion
 import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.domain.model.DateFilter
 import com.luna.budgetapp.domain.model.getDateFilter
@@ -91,14 +94,38 @@ fun CategoryFilter.toEntity(): CategoryFilterEntity {
     )
 }
 
-fun BudgetEntity.toFirestoreModel(interactors: List<Category>): Budget {
+fun BudgetVersion.toFirestoreModel(): BudgetVersionDoc {
+    return BudgetVersionDoc(
+        startEpochDay = this.startDate.toEpochDay(),
+        limit = this.limit,
+        interactors = this.interactors
+    )
+}
+
+fun BudgetVersionDoc.toModel(): BudgetVersion {
+    return BudgetVersion(
+        startDate = LocalDate.ofEpochDay(this.startEpochDay),
+        limit = this.limit,
+        interactors = this.interactors
+    )
+}
+
+/** A document saved before history existed gets its current setup as the only entry. */
+fun Budget.historyOrSeed(): List<BudgetVersion> {
+    return history.map { it.toModel() }
+        .sortedBy { it.startDate }
+        .ifEmpty { listOf(BudgetVersion(BUDGET_HISTORY_EPOCH, limit, interactors)) }
+}
+
+fun BudgetEntity.toFirestoreModel(interactors: List<Category>, history: List<BudgetVersion>): Budget {
     return Budget(
         limit = this.limit,
         name = this.name,
         frequency = this.frequency.getFriendlyName(),
         interactors = interactors,
         startDate = this.startDate.toDate(),
-        endDate = this.endDate?.toDate()
+        endDate = this.endDate?.toDate(),
+        history = history.map { it.toFirestoreModel() }
     )
 }
 

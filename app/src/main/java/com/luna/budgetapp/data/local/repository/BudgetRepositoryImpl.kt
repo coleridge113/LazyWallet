@@ -65,7 +65,8 @@ class BudgetRepositoryImpl(
         if (userId != null) {
             try {
                 val budgetWithInteractors = dao.getBudgetWithInteractorsByIdOnce(generatedId)
-                val firestoreModel = budgetWithInteractors?.budget?.toFirestoreModel(budget.interactors)
+                val firestoreModel = budgetWithInteractors?.budget
+                    ?.toFirestoreModel(budget.interactors, savedVersions(generatedId))
                 if (firestoreModel != null) {
                     firestore.collection("users").document(userId)
                         .collection("budgets").document(remoteId)
@@ -102,7 +103,8 @@ class BudgetRepositoryImpl(
 
         if (userId != null && remoteId != null) {
             try {
-                val firestoreModel = updatedParent.toFirestoreModel(budget.interactors)
+                val firestoreModel =
+                    updatedParent.toFirestoreModel(budget.interactors, savedVersions(budget.id))
                 firestore.collection("users").document(userId)
                     .collection("budgets").document(remoteId)
                     .set(firestoreModel)
@@ -129,6 +131,9 @@ class BudgetRepositoryImpl(
             }
         }
     }
+
+    private suspend fun savedVersions(budgetId: Long): List<BudgetVersion> =
+        dao.getVersionsOnce(budgetId).map { it.toModel() }
 
     private fun Budget.toVersion(startDate: LocalDate) =
         BudgetVersion(startDate, limit, interactors)

@@ -63,16 +63,14 @@ interface BudgetDao {
     suspend fun insertInteractors(interactors: List<BudgetInteractorCategoryEntity>)
 
     @Transaction
-    suspend fun insertBudgetsWithInteractors(budgetsWithInteractors: List<Pair<BudgetEntity, List<Category>>>) {
-        budgetsWithInteractors.forEach { (entity, interactors) ->
-            val id = insertBudget(entity)
-            val childEntities = interactors.map { category ->
-                BudgetInteractorCategoryEntity(budgetId = id, category = category)
-            }
-            insertInteractors(childEntities)
+    suspend fun insertBudgetsWithInteractors(
+        budgets: List<Triple<BudgetEntity, List<Category>, List<BudgetVersion>>>
+    ) {
+        budgets.forEach { (entity, interactors, versions) ->
+            insertBudgetWithVersions(entity, interactors, versions)
         }
     }
-    
+
     @Query("DELETE FROM budget")
     suspend fun deleteAll()
 
