@@ -9,6 +9,8 @@ import com.luna.budgetapp.data.local.dao.ExpensePresetDao
 import com.luna.budgetapp.data.local.dao.CategoryFilterDao
 import com.luna.budgetapp.data.local.entity.BudgetEntity
 import com.luna.budgetapp.data.local.entity.BudgetInteractorCategoryEntity
+import com.luna.budgetapp.data.local.entity.BudgetVersionCategoryEntity
+import com.luna.budgetapp.data.local.entity.BudgetVersionEntity
 import com.luna.budgetapp.data.local.entity.CategoryFilterEntity
 import com.luna.budgetapp.data.local.entity.ExpenseEntity
 import com.luna.budgetapp.data.local.entity.ExpensePresetEntity
@@ -19,9 +21,11 @@ import com.luna.budgetapp.data.local.entity.ExpensePresetEntity
         ExpensePresetEntity::class,
         CategoryFilterEntity::class,
         BudgetEntity::class,
-        BudgetInteractorCategoryEntity::class
+        BudgetInteractorCategoryEntity::class,
+        BudgetVersionEntity::class,
+        BudgetVersionCategoryEntity::class
     ], 
-    version =  6,
+    version =  7,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

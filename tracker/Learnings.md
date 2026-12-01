@@ -16,7 +16,7 @@ Gotchas not yet in the project instructions; delete them here once folded in.
 - `ProfileUseCases` is built by hand in ExpenseList and ExpensePreset VM tests; adding a field there means updating both tests (named args).
 - A `todayFlow`-style ticker (infinite `delay` loop) makes `advanceUntilIdle()` hang while a collector is active; use `runCurrent()` / `advanceTimeBy(...)` in those tests and `job.cancel()` after.
 - With `launch { vm.uiState.collect {} }` under runTest, call `runCurrent()` before reading `.value`/sending events (the launch is queued; `uiState` is still Loading).
-- `BudgetRepository` has `updateBudgetWithHistory`; `FakeBudgetRepository` implements it. `MutableClock` (test root) is the controllable `java.time.Clock`.
+- `FakeBudgetRepository` (test root) implements `BudgetRepository`; extend it when adding repository methods. `MutableClock` (test root) is the controllable `java.time.Clock`.
 - navigation-compose 2.10.x pulls lifecycle 2.11.0 transitively, which needs compileSdk 37 and AGP ≥ 9.2.0; pinning lifecycle to 2.10.0 in the catalog does not prevent it. Bump them together with the build tools. `checkDebugAarMetadata` is where it fails.
 - Don't rewrite Material3 `Typography` roles as plain `TextStyle(...)` to "match defaults": M3's defaults carry extra settings (line-height style, platform style) a plain TextStyle lacks, so text shifts. Override only what you actually change, e.g. `Typography().bodyLarge.copy(...)`.
 - `~/.claude-personal/skills/*` are symlinks into `~/.agents/skills/` (not version-controlled). Back up with `cp -L` (plain `cp -R` copies the link, not the file). Originals of the 2026-11-25 tracker refactor are in `~/.claude-personal/backups/2026-11-25-feature-tracker/`.

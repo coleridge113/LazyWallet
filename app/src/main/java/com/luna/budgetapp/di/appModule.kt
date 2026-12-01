@@ -75,6 +75,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.luna.budgetapp.data.local.migrations.MIGRATION_3_4
 import com.luna.budgetapp.data.local.migrations.MIGRATION_4_5
 import com.luna.budgetapp.data.local.migrations.MIGRATION_5_6
+import com.luna.budgetapp.data.local.migrations.MIGRATION_6_7
 import com.luna.budgetapp.data.local.repository.BudgetRepositoryImpl
 import com.luna.budgetapp.domain.repository.BudgetRepository
 import com.luna.budgetapp.domain.usecase.BudgetUseCases
@@ -92,6 +93,7 @@ import com.luna.budgetapp.domain.usecase.auth.SignUpUseCase
 import com.luna.budgetapp.domain.usecase.budget.DeleteBudgetUseCase
 import com.luna.budgetapp.domain.usecase.budget.GetAllBudgetUseCase
 import com.luna.budgetapp.domain.usecase.budget.GetBudgetByIdUseCase
+import com.luna.budgetapp.domain.usecase.budget.GetBudgetHistoryUseCase
 import com.luna.budgetapp.domain.usecase.budget.SaveBudgetFormUseCase
 import com.luna.budgetapp.domain.usecase.budget.SaveBudgetUseCase
 import com.luna.budgetapp.domain.usecase.budget.UpdateBudgetUseCase
@@ -147,7 +149,7 @@ val databaseModule = module {
             AppDatabase::class.java, 
             "budget_db"
         )
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
         .build()
     }
     single { get<AppDatabase>().expenseDao() }
@@ -227,6 +229,7 @@ val appModule = module {
     factoryOf(::SaveBudgetUseCase)
     factoryOf(::SaveBudgetFormUseCase)
     factoryOf(::GetBudgetByIdUseCase)
+    factoryOf(::GetBudgetHistoryUseCase)
     factoryOf(::UpdateBudgetUseCase)
     factoryOf(::GetAllBudgetUseCase)
     factoryOf(::DeleteBudgetUseCase)

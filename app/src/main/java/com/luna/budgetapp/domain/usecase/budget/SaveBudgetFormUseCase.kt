@@ -3,6 +3,7 @@ package com.luna.budgetapp.domain.usecase.budget
 import com.luna.budgetapp.domain.model.Budget
 import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.domain.model.DateFilter
+import com.luna.budgetapp.domain.model.periodStart
 import com.luna.budgetapp.domain.utils.parseAmountExpression
 import java.time.Clock
 import java.time.LocalDate
@@ -38,6 +39,7 @@ class SaveBudgetFormUseCase(
         categoryMap: Map<Category, Boolean>
     ) {
         val budget = build(id, name, amount, frequency, categoryMap)
-        if (budget.id != 0L) updateBudget(budget) else saveBudget(budget)
+        val versionStart = frequency.periodStart(LocalDate.now(clock))
+        if (budget.id != 0L) updateBudget(budget, versionStart) else saveBudget(budget, versionStart)
     }
 }

@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.luna.budgetapp.domain.model.DateFilter
 import com.luna.budgetapp.domain.model.DateRange
 import com.luna.budgetapp.domain.model.Expense
+import com.luna.budgetapp.domain.model.versionFor
+import com.luna.budgetapp.domain.model.withVersion
 import com.luna.budgetapp.domain.usecase.BudgetUseCases
 import com.luna.budgetapp.domain.usecase.ExpenseUseCases
 import com.luna.budgetapp.domain.utils.parseAmountExpression
@@ -46,24 +48,25 @@ class BudgetDetailsViewModel(
     private val budgetId: Long = checkNotNull(savedStateHandle["budgetId"])
     private val _dialogState = MutableStateFlow<DialogState?>(null)
     private val _dateFlow = MutableStateFlow(restoreDateRange(savedStateHandle))
-    private val _budget = budgetUseCases.getBudgetById(budgetId)
-    private val _expenses = combine(
-        _budget, 
-        _dateFlow
-    ) { budget, date ->
-        budget to date
-    }
-        .flatMapLatest { (budget, date) ->
-            val (defaultStart, defaultEnd) = budget.frequency.resolve()
-            val start = _dateFlow.value?.start
-            val end = _dateFlow.value?.end
 
-            expenseUseCases.getExpensesByDateRange(
-                categories = budget.interactors.map { it.name },
-                start = start ?: defaultStart,
-                end = end ?: defaultEnd
-            )
-        }
+    /** The budget as it was set up when the viewed period started, with that period's range. */
+    private val _budgetInPeriod = combine(
+        budgetUseCases.getBudgetById(budgetId),
+        budgetUseCases.getBudgetHistory(budgetId),
+        _dateFlow
+    ) { budget, history, pickedRange ->
+        val range = pickedRange ?: budget.frequency.resolve()
+        budget.withVersion(history.versionFor(range.start.toLocalDate())) to range
+    }
+
+    /** The budget and its expenses travel together, so both always describe the same period. */
+    private val _budgetWithExpenses = _budgetInPeriod.flatMapLatest { (budget, range) ->
+        expenseUseCases.getExpensesByDateRange(
+            categories = budget.interactors.map { it.name },
+            start = range.start,
+            end = range.end
+        ).map { expenses -> budget to expenses }
+    }
 
     /** Bumped by [Event.Retry]; each bump restarts the load pipeline. */
     private val _retryTrigger = MutableStateFlow(0)
@@ -71,10 +74,9 @@ class BudgetDetailsViewModel(
     val uiState: StateFlow<UiState> = _retryTrigger
         .flatMapLatest {
             combine(
-                _budget,
-                _expenses,
+                _budgetWithExpenses,
                 _dialogState
-            ) { budget, expenses, dialog ->
+            ) { (budget, expenses), dialog ->
                 UiState.Success(
                     budget = budget,
                     expenses = expenses,

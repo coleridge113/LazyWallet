@@ -4,6 +4,8 @@ What each session did, newest first.
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-01 | F19 | Pushed and opened PR #19. Not merged. |
+| 2026-12-01 | F19 | Spec and plan approved; build finished on `feat/budget-dialog-history` (4 tasks, reviews clean, final review "with fixes" + one fix wave; 266 tests passing). 6→7 upgrade checked on an emulator with 5 existing budgets. Not pushed; saving an edit not tried on a device. |
 | 2026-12-01 | F18 | PR #18 merged (`fd45050`); F18 marked done. Device check not reported. |
 | 2026-12-01 | F18 | Fixed a crash on profile delete (database read on the main thread); pushed and opened PR #18. Not merged, not device-tested (signature mismatch on install). |
 | 2026-12-01 | F18 | Spec and plan approved; build finished on `feat/delete-category-profiles` (3 tasks, reviews clean, final review "with fixes" + one fix wave; 238 tests passing). Not device-tested (emulator off), not pushed. |
@@ -52,5 +54,3 @@ What each session did, newest first.
 | 2026-11-25 | F08 | Done: branch `polish/presentation-fixes` pushed, PR #3 opened against master (tracker refactor + polish P04–P13, paging bump). Merge link to fill in once merged. |
 | 2026-11-25 | F08 | build finished: checker, task-runner plan-task mode, handover + project-tracker rewritten, instructions/CLAUDE.md updated, final-review fixes applied. |
 | 2026-11-25 | F08 | Tracker migrated to the feature layout: new Features.md (F01-F07 from old Plan/Polish items, with seed notes), Features-done.md (T01), Polish-done.md (P04, P05, P07, P08, P09, P11, P12, P13), trimmed Polish.md and Spec.md, Plan.md removed. Instructions file and CLAUDE.md still describe the old layout (later tasks). |
-| 2026-11-25 | P06 (main session) | Bumped paging (pagingCompose, pagingTesting) 3.4.2 → 3.5.3 in `libs.versions.toml`; resolved 3.5.3 everywhere, lifecycle stays 2.10.0. testDebugUnitTest 27/27, assembleDebug ok. Navigation 2.10.2 left at 2.9.8 (needs compileSdk 37 / AGP 9.2 via lifecycle 2.11). Not committed. |
-| 2026-11-25 | P06 (blocked) | Tried navigation-compose 2.10.2 + paging 3.5.3 (lifecycle held at 2.10.0). `assembleDebug` fails at `checkDebugAarMetadata`: navigation-compose 2.10.2 requires compileSdk 37 and transitively pulls lifecycle-viewmodel-compose / lifecycle-runtime-compose 2.11.0 (also compileSdk 37). Version bumps reverted, libs.versions.toml unchanged. Paging 3.5.3 not tried alone. |

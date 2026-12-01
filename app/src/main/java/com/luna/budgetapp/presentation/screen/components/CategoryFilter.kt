@@ -15,9 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -55,7 +52,6 @@ import com.luna.budgetapp.R
 import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.presentation.model.color
 import com.luna.budgetapp.presentation.model.icon
-import com.luna.budgetapp.ui.theme.MaterialBlue
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -137,7 +133,7 @@ fun CategoryFilterDialog(
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
 
-                    CategoryFilterGrid(
+                    CategoryCheckboxGrid(
                         selectedCategoryMap = tempMap,
                         onCheckedChange = { category, isChecked ->
                             tempMap = tempMap + (category to isChecked)
@@ -235,7 +231,7 @@ fun CategoryFilterDialog(
 }
 
 @Composable
-private fun CategoryFilterGrid(
+fun CategoryCheckboxGrid(
     selectedCategoryMap: Map<Category, Boolean>,
     onCheckedChange: (Category, Boolean) -> Unit
 ) {
@@ -279,42 +275,6 @@ private fun CategoryFilterGrid(
                     }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-fun CategoryFilter(
-    selectedCategoryMap: Map<Category, Boolean>,
-    onCheckedChange: (Category, Boolean) -> Unit
-) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        horizontalArrangement = Arrangement.Center
-    ) {
-        items(Category.entries) { item ->
-
-            val isChecked =
-                selectedCategoryMap[item] ?: true
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clickable {
-                    onCheckedChange(item, !isChecked)                    
-                }
-            ) {
-                Checkbox(
-                    checked = isChecked,
-                    onCheckedChange = { checked ->
-                        onCheckedChange(item, checked)
-                    },
-                    colors = CheckboxDefaults.colors(
-                        checkedColor = MaterialBlue
-                    )
-                )
-
-                Text(text = item.getDisplayName())
             }
         }
     }
