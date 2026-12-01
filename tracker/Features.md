@@ -29,6 +29,14 @@ New features get the next F ID. Seed notes are folded into the spec by brainstor
 | Spec §5.1 tracking | Tracking: T02-T05 in Plan.md. T02 and T03 are Blocked: the Figma Starter plan's MCP call limit was hit on 2026-11-25. Resume when it resets or the plan is upgraded. |
 
 
+F01 gotchas (moved from Learnings.md):
+
+- Figma Starter plan: MCP tool calls are rate-limited (hit after ~15 file calls plus screenshots), and variable collections allow only 1 mode, so Dark and Light are separate collections ("Theme Dark", "Theme Light").
+- Figma: a fill opacity on a variable-bound paint is lost on component instances. Use a background rectangle with layer opacity instead (done in PresetItem, ExpenseItem, BudgetCard).
+- Figma: components created with `layoutMode` default to a fixed 100px height; set `counterAxisSizingMode = "AUTO"` or items come out too tall.
+- Figma: resizing an icon component instance (24px SVG) to 12px distorts the icon; build a small icon variant instead.
+- Use `get_screenshot` then curl the URL to a scratchpad file and Read it to actually see a frame.
+
 ### F04 seed notes (from P14; see also T05 in F01)
 
 | ID | Source text |

@@ -3,7 +3,7 @@
 **Model rule:** Planning, design and orchestration run on Opus in the main session. Implementation runs through the `task-runner` agent (Sonnet): dispatched by Superpowers subagent-driven-development for feature plan tasks, or directly (`@task-runner do Pxx`) for Polish tickets. Sub-agents are allowed when orchestrated this way. If the session is on the wrong model for its job, say so first.
 
 ## Source of truth
-`android/tracker/` (Markdown), read and updated with Read/Edit/Grep. Architecture and commands: `../CLAUDE.md`.
+`android/tracker/` (Markdown), read and updated with Read/Edit/Grep. Architecture and commands: `../CLAUDE.md`; working notes: `CLAUDE.md` (in `android/`).
 - Features.md: open features, status and next step (Features-done.md for finished ones)
 - Polish.md: small fixes, only when asked (Polish-done.md for Fixed / Won't fix)
 - Progress.md: session log, newest first (Progress-archive.md past 50 rows)
@@ -21,7 +21,7 @@ Read/Edit/Grep, then Bash for Gradle. Don't load other connectors or plugins.
 | Package | `com.luna.budgetapp` |
 | Repo | `android/` only; default branch `master`; work on a feature branch |
 | Money | `Long` cents, convert only at the UI boundary |
-| DB | Room v5, `exportSchema=false`; new schema = hand-written Migration + version bump + register in `databaseModule` |
+| DB | Room v7, `exportSchema=false`; new schema = hand-written Migration + version bump + register in `databaseModule` |
 | DI | everything in `di/appModule.kt` |
 If something doesn't match what you see, trust what you see and tell the user.
 
