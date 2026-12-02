@@ -1,6 +1,12 @@
 <resources>
     <string name="app_name">LazyWallet</string>
 
+    # Navigation
+    <string name="nav_home">Home</string>
+    <string name="nav_budget">Budget</string>
+    <string name="nav_expenses">Expenses</string>
+    <string name="nav_analysis">Analysis</string>
+
     # Button Texts
     <string name="btn_apply_and_save">Apply &amp; Save</string>
     <string name="btn_apply">Apply</string>

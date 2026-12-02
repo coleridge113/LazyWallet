@@ -49,12 +49,7 @@ fun NavGraphSetup(
     val currentDestination = navBackStackEntry?.destination
     val currentRoute = currentDestination?.route
 
-    val selectedOption = when {
-        currentRoute?.contains("ExpensePresetRoute") == true -> NavOptions.HOME
-        currentRoute?.contains("ExpensesRoute") == true -> NavOptions.LIST
-        currentRoute?.contains("BudgetRoute") == true -> NavOptions.BUDGET
-        else -> null
-    }
+    val selectedOption = navOptionForRoute(currentRoute)
 
     val navigateToTab: (Any) -> Unit = { route ->
         navController.navigate(route) {

@@ -21,7 +21,7 @@ fun BottomNavBar(
     ) {
         items.forEach { item ->
             NavigationBarItem(
-                icon = { Icon(item.icon, contentDescription = item.name) },
+                icon = { Icon(item.selectedIcon, contentDescription = item.name) },
                 selected = selectedItem == item,
                 onClick = {
                     if (selectedItem == item) return@NavigationBarItem
