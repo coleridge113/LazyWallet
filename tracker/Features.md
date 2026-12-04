@@ -11,6 +11,7 @@ Open features, one row each. Design lives in the linked spec, the build steps in
 | F07 | Adaptive layouts | Later | – | – | Only if tablets/landscape matter |
 | F09 | Guest to account upgrade (Cloud Sync page) | Idea | – | – | Brainstorm spec (direction agreed 2026-11-25) |
 | F11 | Write-failure feedback | Idea | – | – | Your call: snackbar vs dialog for failed saves/deletes (ties to P18/F05); then brainstorm |
+| F20 | Floating pill bottom navigation | Planned | `docs/superpowers/specs/2026-12-02-floating-nav-design.md` | `docs/superpowers/plans/2026-12-02-floating-nav.md` | Your call: Budget details keeps no bar (spec decision 1); then build on `feat/floating-nav` |
 
 New features get the next F ID. Seed notes are folded into the spec by brainstorming, then deleted here. Done rows move to Features-done.md.
 

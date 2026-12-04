@@ -1,5 +1,7 @@
 package com.luna.budgetapp.presentation.screen.budget
 
+import androidx.compose.foundation.layout.PaddingValues
+import com.luna.budgetapp.presentation.screen.components.FloatingNavDefaults
 import com.luna.budgetapp.presentation.screen.components.LoadingContent
 import com.luna.budgetapp.presentation.screen.components.ErrorContent
 import androidx.compose.foundation.layout.Box
@@ -111,7 +113,10 @@ fun BudgetContent(
             else -> {}
         }
 
-        LazyColumn(modifier = modifier) {
+        LazyColumn(
+            modifier = modifier,
+            contentPadding = PaddingValues(bottom = FloatingNavDefaults.ContentPadding)
+        ) {
             item(key = "outlook") {
                 BudgetHeatGridCard(
                     modifier = Modifier.padding(4.dp),
@@ -141,7 +146,7 @@ fun BudgetContent(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(bottom = 72.dp),
+                .padding(bottom = FloatingNavDefaults.ContentPadding),
             contentAlignment = Alignment.BottomEnd
         ) {
             val iconSize = 24.dp

@@ -1,5 +1,6 @@
 package com.luna.budgetapp.presentation.screen.expenselist
 
+import com.luna.budgetapp.presentation.screen.components.FloatingNavDefaults
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -141,7 +142,7 @@ fun ExpenseListContent(
                     dayTotals = uiState.dayTotals,
                     onEdit = { onEvent(Event.ShowExpenseForm(it)) },
                     onDelete = { onEvent(Event.ShowDeleteConfirmationDialog(it.id!!)) },
-                    contentPadding = PaddingValues(bottom = 80.dp)
+                    contentPadding = PaddingValues(bottom = FloatingNavDefaults.ContentPadding)
                 )
             }
         }

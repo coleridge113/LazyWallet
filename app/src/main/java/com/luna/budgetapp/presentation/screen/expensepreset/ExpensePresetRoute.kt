@@ -1,5 +1,7 @@
 package com.luna.budgetapp.presentation.screen.expensepreset
 
+import androidx.compose.foundation.layout.PaddingValues
+import com.luna.budgetapp.presentation.screen.components.FloatingNavDefaults
 import androidx.compose.material3.IconButton
 import com.luna.budgetapp.presentation.screen.components.LoadingContent
 import com.luna.budgetapp.presentation.screen.components.ErrorContent
@@ -210,7 +212,8 @@ fun ExpensePresetContent(
                 onDelete = { onEvent(Event.ShowConfirmationDialog(it)) },
                 onReorder = { onEvent(Event.ReorderPresets(it)) },
                 onNewPreset = { onEvent(Event.AddExpensePreset(null, ExpenseFormAction.ADD)) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(bottom = FloatingNavDefaults.ContentPadding)
             )
 
             when (val dialog = uiState.dialogState) {
@@ -265,7 +268,9 @@ fun ExpensePresetContent(
         if (!sheetShown) {
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = FloatingNavDefaults.ContentPadding)
             )
         }
 

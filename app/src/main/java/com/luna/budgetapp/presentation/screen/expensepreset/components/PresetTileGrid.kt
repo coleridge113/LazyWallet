@@ -1,5 +1,6 @@
 package com.luna.budgetapp.presentation.screen.expensepreset.components
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +79,8 @@ fun PresetTileGrid(
     onDelete: (Long) -> Unit,
     onReorder: (List<Long>) -> Unit,
     onNewPreset: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues()
 ) {
     val gridState = rememberLazyGridState()
     val haptic = LocalHapticFeedback.current
@@ -107,6 +109,7 @@ fun PresetTileGrid(
         state = gridState,
         columns = GridCells.Fixed(3),
         modifier = modifier,
+        contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
