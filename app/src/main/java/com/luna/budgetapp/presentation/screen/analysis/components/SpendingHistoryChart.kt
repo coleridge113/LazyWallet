@@ -54,7 +54,9 @@ private val LabelTopPadding = 4.dp
 
 /** Fits two label lines plus top padding at the current font scale, so the row height never depends on a label wrapping. */
 @Composable
-private fun labelHeight(): Dp = with(LocalDensity.current) { (LabelLineHeight * 2).toDp() } + LabelTopPadding
+// Convert one line then double it: with Android 14+ non-linear font scaling, (14sp * 2).toDp() is
+// smaller than two rendered 14sp lines, which clipped the second line at 1.3x.
+private fun labelHeight(): Dp = with(LocalDensity.current) { LabelLineHeight.toDp() * 2 } + LabelTopPadding
 
 private fun barsInView(granularity: Granularity): Int = when (granularity) {
     Granularity.DAY -> 7
