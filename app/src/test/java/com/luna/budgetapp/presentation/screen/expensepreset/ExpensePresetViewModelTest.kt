@@ -275,6 +275,43 @@ class ExpensePresetViewModelTest {
     }
 
     @Test
+    fun `double confirm while saving saves one preset`() = runTest {
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        fakeExpensePresetRepo.gate = gate
+        viewModel.onEvent(Event.AddExpensePreset(null, ExpenseFormAction.ADD))
+        runCurrent()
+        val confirm = Event.ConfirmExpenseFormDialog(null, Category.FOOD, "New", "10")
+        viewModel.onEvent(confirm)
+        viewModel.onEvent(confirm)
+        gate.complete(Unit)
+        runCurrent()
+        assertThat(presets).hasSize(1)
+        assertThat(success.dialogState).isNull()
+        job.cancel()
+    }
+
+    @Test
+    fun `double custom add while saving logs one expense`() = runTest {
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        fakeExpenseRepo.addGate = gate
+        viewModel.onEvent(Event.AddCustomExpense(dummyPreset, ExpenseFormAction.CUSTOM))
+        runCurrent()
+        val add = Event.AddExpense(dummyPreset, "20", "Dinner")
+        viewModel.onEvent(add)
+        viewModel.onEvent(add)
+        gate.complete(Unit)
+        runCurrent()
+        assertThat(todayExpenses).hasSize(1)
+        assertThat(totalAmount).isEqualTo(2000L)
+        assertThat(success.dialogState).isNull()
+        job.cancel()
+    }
+
+    @Test
     fun `editing a preset keeps its createdAt`() = runTest {
         val created = LocalDateTime.of(2025, 1, 2, 3, 4)
         fakeExpensePresetRepo.addExpensePreset(dummyPreset.copy(createdAt = created))

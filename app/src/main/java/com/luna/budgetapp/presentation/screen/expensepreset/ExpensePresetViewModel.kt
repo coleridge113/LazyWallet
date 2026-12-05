@@ -167,6 +167,12 @@ class ExpensePresetViewModel(
         }
     }
 
+    private fun markSaving() {
+        _dialogState.update {
+            if (it is DialogState.ExpenseForm) it.copy(isSaving = true) else it
+        }
+    }
+
     private fun dismissDialog() {
         _dialogState.update { null }
     }
@@ -175,6 +181,7 @@ class ExpensePresetViewModel(
         val dialog = _dialogState.value
 
         if (dialog !is DialogState.ExpenseForm || dialog.isSaving) return
+        markSaving()
 
         val expensePreset = ExpensePreset(
             id = id,
@@ -207,6 +214,11 @@ class ExpensePresetViewModel(
         customType: String?,
         customDate: LocalDateTime?
     ) {
+        val dialog = _dialogState.value
+        if (dialog is DialogState.ExpenseForm) {
+            if (dialog.isSaving) return
+            markSaving()
+        }
         val amount = customAmount?.let { parseAmountExpression(it) } ?: expensePreset.amount
         viewModelScope.launch {
             try {

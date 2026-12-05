@@ -119,7 +119,14 @@ fun ExpensePresetContent(
         if (recent.isEmpty()) showRecent = false
     }
 
-    val sheetShown = showRecent && recent.isNotEmpty()
+    // The VM clears the form as soon as a save lands; keep the last form composed until the
+    // sheet has slid down, so a save animates like the close button does.
+    val form = uiState.dialogState as? DialogState.ExpenseForm
+    var lastForm by remember { mutableStateOf<DialogState.ExpenseForm?>(null) }
+    LaunchedEffect(form) { if (form != null) lastForm = form }
+    val shownForm = form ?: lastForm
+
+    val sheetShown = (showRecent && recent.isNotEmpty()) || shownForm != null
     val sheetShownState by rememberUpdatedState(sheetShown)
     val snackbarHostState = remember { SnackbarHostState() }
     // The snackbar is dismissed whenever the sheet opens or closes (not on first composition).
@@ -226,22 +233,6 @@ fun ExpensePresetContent(
                         onConfirm = { onEvent(Event.SignOut) }
                     )
                 }
-                is DialogState.ExpenseForm -> {
-                    ExpensePresetSheet(
-                        selectedPreset = dialog.selectedPreset,
-                        action = dialog.action,
-                        isSaving = dialog.isSaving,
-                        onDismissRequest = { onEvent(Event.DismissDialog) },
-                        onSavePreset = { id, category, name, amount ->
-                            onEvent(Event.ConfirmExpenseFormDialog(id, category, name, amount))
-                        },
-                        onLogCustom = { amount, name, date ->
-                            dialog.selectedPreset?.let {
-                                onEvent(Event.AddExpense(it, amount, name, date))
-                            }
-                        }
-                    )
-                }
                 is DialogState.ConfirmDeleteExpensePreset -> {
                     ConfirmationDialog(
                         message = stringResource(R.string.confirm_delete_item),
@@ -264,7 +255,27 @@ fun ExpensePresetContent(
             )
         }
 
-        if (sheetShown) {
+        shownForm?.let { shown ->
+            ExpensePresetSheet(
+                selectedPreset = shown.selectedPreset,
+                action = shown.action,
+                isSaving = shown.isSaving,
+                visible = form != null,
+                onHidden = { if (uiState.dialogState !is DialogState.ExpenseForm) lastForm = null },
+                onDismissRequest = { if (form != null) onEvent(Event.DismissDialog) },
+                onSavePreset = { id, category, name, amount ->
+                    onEvent(Event.ConfirmExpenseFormDialog(id, category, name, amount))
+                },
+                onLogCustom = { amount, name, date ->
+                    shown.selectedPreset?.let {
+                        onEvent(Event.AddExpense(it, amount, name, date))
+                    }
+                },
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+            )
+        }
+
+        if (showRecent && recent.isNotEmpty() && shownForm == null) {
             RecentlyAddedSheet(
                 recent = recent,
                 total = expensesState.totalAmount,
