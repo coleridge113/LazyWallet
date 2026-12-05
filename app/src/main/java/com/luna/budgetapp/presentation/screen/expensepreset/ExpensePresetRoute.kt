@@ -46,7 +46,7 @@ import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.domain.model.ExpensePreset
 import com.luna.budgetapp.presentation.screen.components.ConfirmationDialog
 import com.luna.budgetapp.presentation.screen.expensepreset.components.ExpenseFormAction
-import com.luna.budgetapp.presentation.screen.expensepreset.components.ExpensePresetDialog
+import com.luna.budgetapp.presentation.screen.expensepreset.components.ExpensePresetSheet
 import com.luna.budgetapp.presentation.screen.expensepreset.components.ExpensePresetHero
 import com.luna.budgetapp.presentation.screen.expensepreset.components.LastLoggedStrip
 import com.luna.budgetapp.presentation.screen.expensepreset.components.PresetTileGrid
@@ -227,27 +227,17 @@ fun ExpensePresetContent(
                     )
                 }
                 is DialogState.ExpenseForm -> {
-                    ExpensePresetDialog(
+                    ExpensePresetSheet(
                         selectedPreset = dialog.selectedPreset,
-                        onDismissRequest = { onEvent(Event.DismissDialog) },
-                        isSaving = dialog.isSaving,
                         action = dialog.action,
-                        onConfirm = { id, category, type, amount, date ->
-                            when (dialog.action) {
-                                ExpenseFormAction.ADD ->
-                                    onEvent(
-                                        Event.ConfirmExpenseFormDialog(
-                                            null, category, type, amount
-                                        )
-                                    )
-                                ExpenseFormAction.EDIT ->
-                                    onEvent(
-                                        Event.ConfirmExpenseFormDialog(
-                                            id, category, type, amount
-                                        )
-                                    )
-                                else ->
-                                    onEvent(Event.AddExpense(dialog.selectedPreset!!, amount, type, date))
+                        isSaving = dialog.isSaving,
+                        onDismissRequest = { onEvent(Event.DismissDialog) },
+                        onSavePreset = { id, category, name, amount ->
+                            onEvent(Event.ConfirmExpenseFormDialog(id, category, name, amount))
+                        },
+                        onLogCustom = { amount, name, date ->
+                            dialog.selectedPreset?.let {
+                                onEvent(Event.AddExpense(it, amount, name, date))
                             }
                         }
                     )

@@ -24,10 +24,6 @@
     <string name="btn_guest_sign_in">Sign in as Guest</string>
 
     # Forms
-    <string name="edit_expense_preset">Edit Expense Preset</string>
-    <string name="add_expense_preset">Add Expense Preset</string>
-    <string name="add_custom_expense">Add Custom Expense</string>
-    <string name="select_category">Select category</string>
     <string name="form_type">Type</string>
     <string name="form_amount">Amount</string>
     <string name="form_amount_placeholder">500.00</string>
@@ -98,8 +94,6 @@
     <string name="edit_expense">Edit Expense</string>
     <string name="cd_previous_year">Previous year</string>
     <string name="cd_next_year">Next year</string>
-    <string name="cd_dropdown_arrow">Dropdown arrow</string>
-    <string name="cd_lock">Locked</string>
     <string name="budget_status_remaining">Remaining</string>
     <string name="budget_status_exceeded">Exceeded</string>
     <string name="budget_stat_spent">Spent</string>
@@ -192,4 +186,22 @@
     <string name="cd_delete_profile">Delete profile</string>
     <string name="confirm_delete_profile">Delete \"%1$s\"? This can\'t be undone.</string>
     <string name="error_profile_name_taken">Name already used</string>
+    <!-- Preset sheet -->
+    <string name="preset_sheet_title_add">New preset</string>
+    <string name="preset_sheet_title_custom">Log custom expense</string>
+    <string name="preset_sheet_title_edit">Edit preset</string>
+    <string name="preset_sheet_from">From preset · %1$s</string>
+    <string name="preset_sheet_amount">Amount</string>
+    <string name="preset_sheet_category">Category</string>
+    <string name="preset_sheet_category_locked">Category %1$s, locked</string>
+    <string name="preset_sheet_name">Name</string>
+    <string name="preset_sheet_date">Date</string>
+    <string name="preset_sheet_today">Today</string>
+    <string name="preset_sheet_yesterday">Yesterday</string>
+    <string name="preset_sheet_pick_date">Pick date</string>
+    <string name="preset_sheet_save">Save preset</string>
+    <string name="preset_sheet_update">Update</string>
+    <string name="preset_sheet_add">Add</string>
+    <string name="preset_sheet_add_amount">Add %1$s</string>
+    <string name="cd_close">Close</string>
 </resources>
