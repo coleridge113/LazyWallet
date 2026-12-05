@@ -214,7 +214,11 @@ class FakeExpenseRepository : ExpenseRepository {
         }
     }
 
+    /** When set, addExpense suspends until it completes (simulates a slow write). */
+    var addGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
     override suspend fun addExpense(expense: Expense) {
+        addGate?.await()
         expensesFlow.update { list ->
             // Mirror Room's auto-generated ids for expenses added without one.
             val stored = if (expense.id == null) {

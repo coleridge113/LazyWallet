@@ -15,12 +15,17 @@ class FakeExpensePresetRepository : ExpensePresetRepository {
     }
 
     override suspend fun updateExpensePreset(expensePreset: ExpensePreset) {
+        gate?.await()
         presetFlow.update { list ->
             list.map { if (it.id == expensePreset.id) expensePreset.copy(position = it.position) else it }
         }
     }
 
+    /** When set, add/update suspend until it completes (simulates a slow write). */
+    var gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
     override suspend fun addExpensePreset(expensePreset: ExpensePreset) {
+        gate?.await()
         presetFlow.update {
             val next = (it.maxOfOrNull { p -> p.position } ?: -1) + 1
             it + expensePreset.copy(position = next)
