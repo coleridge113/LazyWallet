@@ -1,6 +1,9 @@
 package com.luna.budgetapp.presentation.screen.budgetdetails
 
 import androidx.lifecycle.SavedStateHandle
+import com.luna.budgetapp.presentation.screen.budgetdetails.model.categorySpend
+import com.luna.budgetapp.presentation.screen.budgetdetails.model.paceFraction
+import java.time.Clock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luna.budgetapp.domain.model.DateFilter
@@ -43,7 +46,8 @@ private fun restoreDateRange(handle: SavedStateHandle): DateRange? {
 class BudgetDetailsViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val budgetUseCases: BudgetUseCases,
-    private val expenseUseCases: ExpenseUseCases
+    private val expenseUseCases: ExpenseUseCases,
+    private val clock: Clock
 ): ViewModel() {
     private val budgetId: Long = checkNotNull(savedStateHandle["budgetId"])
     private val _dialogState = MutableStateFlow<DialogState?>(null)
@@ -55,7 +59,7 @@ class BudgetDetailsViewModel(
         budgetUseCases.getBudgetHistory(budgetId),
         _dateFlow
     ) { budget, history, pickedRange ->
-        val range = pickedRange ?: budget.frequency.resolve()
+        val range = pickedRange ?: budget.frequency.resolve(LocalDate.now(clock))
         budget.withVersion(history.versionFor(range.start.toLocalDate())) to range
     }
 
@@ -65,7 +69,7 @@ class BudgetDetailsViewModel(
             categories = budget.interactors.map { it.name },
             start = range.start,
             end = range.end
-        ).map { expenses -> budget to expenses }
+        ).map { expenses -> Triple(budget, expenses, range) }
     }
 
     /** Bumped by [Event.Retry]; each bump restarts the load pipeline. */
@@ -76,11 +80,13 @@ class BudgetDetailsViewModel(
             combine(
                 _budgetWithExpenses,
                 _dialogState
-            ) { (budget, expenses), dialog ->
+            ) { (budget, expenses, range), dialog ->
                 UiState.Success(
                     budget = budget,
                     expenses = expenses,
-                    dialog = dialog
+                    dialog = dialog,
+                    categorySpend = categorySpend(budget.interactors, expenses),
+                    paceFraction = paceFraction(range, LocalDateTime.now(clock))
                 )
             }
                 .map<UiState.Success, UiState> { it }

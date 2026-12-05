@@ -33,7 +33,10 @@ class BudgetDetailsViewModelTest {
     private val budgetRepo = FakeBudgetRepository()
     private val expenseRepo = FakeExpenseRepository()
 
-    private fun viewModel(extra: Map<String, Any?> = emptyMap()): BudgetDetailsViewModel {
+    private fun viewModel(
+        extra: Map<String, Any?> = emptyMap(),
+        clock: java.time.Clock = java.time.Clock.systemDefaultZone()
+    ): BudgetDetailsViewModel {
         val budgetUseCases = BudgetUseCases(
             saveBudget = mockk(),
             saveBudgetForm = mockk(),
@@ -64,8 +67,61 @@ class BudgetDetailsViewModelTest {
         return BudgetDetailsViewModel(
             SavedStateHandle(mapOf("budgetId" to 1L) + extra),
             budgetUseCases,
-            expenseUseCases
+            expenseUseCases,
+            clock
         )
+    }
+
+    private val dec5 = java.time.LocalDate.of(2026, 12, 5)
+    private val tenAm = com.luna.budgetapp.MutableClock(java.time.Instant.parse("2026-12-05T10:00:00Z"))
+
+    private suspend fun insertDailyCoffeeBudget() {
+        budgetRepo.insertBudget(
+            Budget(name = "Daily", limit = 50000L, frequency = DateFilter.Daily, interactors = listOf(Category.BEVERAGE, Category.FOOD), startDate = dec5.minusDays(10)),
+            dec5.minusDays(10)
+        )
+        expenseRepo.addExpense(Expense(amount = 25000L, category = Category.FOOD, type = "Lunch", date = dec5.atTime(9, 0)))
+        expenseRepo.addExpense(Expense(amount = 14000L, category = Category.BEVERAGE, type = "Coffee", date = dec5.atTime(8, 0)))
+    }
+
+    @Test
+    fun `current period carries pace and category spend`() = runTest {
+        insertDailyCoffeeBudget()
+        val vm = viewModel(clock = tenAm)
+        val job = launch { vm.uiState.collect {} }
+        runCurrent()
+        val state = vm.uiState.value as UiState.Success
+        assertThat(state.categorySpend).containsExactly(
+            com.luna.budgetapp.presentation.screen.budgetdetails.model.CategorySpend(Category.BEVERAGE, 14000L),
+            com.luna.budgetapp.presentation.screen.budgetdetails.model.CategorySpend(Category.FOOD, 25000L)
+        ).inOrder()
+        assertThat(state.paceFraction!!).isWithin(0.001f).of(10f / 24f)
+        job.cancel()
+    }
+
+    @Test
+    fun `a picked past day has no pace`() = runTest {
+        insertDailyCoffeeBudget()
+        val vm = viewModel(
+            mapOf("range_start" to "2026-12-01T00:00", "range_end" to "2026-12-01T23:59:59.999999999"),
+            clock = tenAm
+        )
+        val job = launch { vm.uiState.collect {} }
+        runCurrent()
+        assertThat((vm.uiState.value as UiState.Success).paceFraction).isNull()
+        job.cancel()
+    }
+
+    @Test
+    fun `picking today keeps the pace`() = runTest {
+        insertDailyCoffeeBudget()
+        val vm = viewModel(clock = tenAm)
+        val job = launch { vm.uiState.collect {} }
+        runCurrent()
+        vm.onEvent(Event.ConfirmDate(dec5))
+        runCurrent()
+        assertThat((vm.uiState.value as UiState.Success).paceFraction).isNotNull()
+        job.cancel()
     }
 
     @Test
