@@ -60,8 +60,7 @@ sealed interface Event {
         val id: Long?,
         val category: Category,
         val type: String,
-        val amount: String,
-        val date: java.time.LocalDateTime? = null
+        val amount: String
     ) : Event
     data class ReorderPresets(val orderedIds: List<Long>) : Event
     data class DeleteExpensePreset(val expensePresetId: Long) : Event

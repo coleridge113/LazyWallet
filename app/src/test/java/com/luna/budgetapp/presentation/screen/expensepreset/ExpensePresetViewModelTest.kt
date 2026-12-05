@@ -262,6 +262,33 @@ class ExpensePresetViewModelTest {
         job.cancel()
     }
 
+    @Test
+    fun `new preset is stamped with the clock`() = runTest {
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        viewModel.onEvent(Event.AddExpensePreset(null, ExpenseFormAction.ADD))
+        runCurrent()
+        viewModel.onEvent(Event.ConfirmExpenseFormDialog(null, Category.FOOD, "New", "10"))
+        runCurrent()
+        assertThat(presets.single().createdAt).isEqualTo(LocalDateTime.of(2026, 11, 26, 18, 5))
+        job.cancel()
+    }
+
+    @Test
+    fun `editing a preset keeps its createdAt`() = runTest {
+        val created = LocalDateTime.of(2025, 1, 2, 3, 4)
+        fakeExpensePresetRepo.addExpensePreset(dummyPreset.copy(createdAt = created))
+        val job = launch { viewModel.uiState.collect {} }
+        runCurrent()
+        viewModel.onEvent(Event.EditExpensePreset(presets.single(), ExpenseFormAction.EDIT))
+        runCurrent()
+        viewModel.onEvent(Event.ConfirmExpenseFormDialog(dummyPreset.id, Category.FOOD, "Edited", "20"))
+        runCurrent()
+        assertThat(presets.single().createdAt).isEqualTo(created)
+        assertThat(presets.single().amount).isEqualTo(2000L)
+        job.cancel()
+    }
+
     private suspend fun seedThreeAndReorder() {
         listOf(1L, 2L, 3L).forEach {
             fakeExpensePresetRepo.addExpensePreset(dummyPreset.copy(id = it, type = "P$it"))
