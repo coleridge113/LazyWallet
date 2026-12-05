@@ -5,7 +5,14 @@ import com.luna.budgetapp.R
 import com.luna.budgetapp.presentation.screen.budgetdetails.components.BudgetSummaryBar
 import com.luna.budgetapp.presentation.screen.budgetdetails.components.MonthYearPickerDialog
 import com.luna.budgetapp.presentation.screen.components.ErrorContent
-import com.luna.budgetapp.presentation.screen.components.ExpenseTable
+import com.luna.budgetapp.presentation.screen.analysis.model.groupByDay
+import com.luna.budgetapp.presentation.screen.components.SwipeableTableItem
+import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseDayHeader
+import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseRow
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.remember
+import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.presentation.screen.components.ConfirmationDialog
 import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseForm
 import com.luna.budgetapp.presentation.screen.expensepreset.components.pickedDateAt
@@ -146,8 +153,7 @@ private fun BudgetDetailsContent(
                 paceFraction = state.paceFraction
             )
             HorizontalDivider(Modifier.padding(vertical = 24.dp))
-            ExpenseTable(
-                modifier = Modifier,
+            BudgetExpenseList(
                 expenses = expenses,
                 onEdit = { onEvent(Event.ShowExpenseForm(it)) },
                 onDelete = { onEvent(Event.ShowDeleteConfirmationDialog(it)) }
@@ -225,6 +231,31 @@ private fun BudgetDetailsContent(
                     onConfirm = { onEvent(Event.DeleteExpense(dialog.expenseId)) }
                 )
             else -> {}
+        }
+    }
+}
+
+/** The period's expenses grouped by day, as in Analysis and Expenses: a day header with its total, then swipeable rows. */
+@Composable
+private fun BudgetExpenseList(
+    expenses: List<Expense>,
+    onEdit: (Expense) -> Unit,
+    onDelete: (Long) -> Unit,
+) {
+    val groups = remember(expenses) { groupByDay(expenses, null) }
+    LazyColumn {
+        groups.forEach { group ->
+            item(key = "day-${group.date.toEpochDay()}", contentType = "dayHeader") {
+                ExpenseDayHeader(date = group.date, total = group.total, modifier = Modifier.padding(top = 4.dp))
+            }
+            items(group.expenses, key = { "expense-${it.id}" }, contentType = { "expenseRow" }) { expense ->
+                SwipeableTableItem(
+                    onClickEdit = { onEdit(expense) },
+                    onClickDelete = { expense.id?.let(onDelete) }
+                ) {
+                    ExpenseRow(expense = expense)
+                }
+            }
         }
     }
 }
