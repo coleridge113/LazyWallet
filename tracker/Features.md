@@ -9,8 +9,10 @@ Open features, one row each. Design lives in the linked spec, the build steps in
 | F05 | Screen chrome: top bars, nav labels, undo | Idea | – | – | Your call: P17 labels/Analysis tab, P18 snackbar undo; then brainstorm |
 | F06 | Test coverage | Idea | – | – | Brainstorm when wanted |
 | F07 | Adaptive layouts | Later | – | – | Only if tablets/landscape matter |
-| F09 | Guest to account upgrade (Cloud Sync page) | Idea | – | – | Brainstorm spec (direction agreed 2026-11-25) |
+| F09 | Guest to account upgrade (Cloud Sync page) | Idea | – | – | Brainstorm spec (direction agreed 2026-11-25); before the Play release at least guard the guest-data loss (see F24) |
 | F11 | Write-failure feedback | Idea | – | – | Your call: snackbar vs dialog for failed saves/deletes (ties to P18/F05); then brainstorm |
+| F23 | Account deletion (in-app + web link) | Idea | – | – | Brainstorm spec; Play release blocker (see F24) |
+| F24 | Play Store release | Idea | – | – | Your call: when to start; checklist in `docs/release/2026-12-05-play-store-readiness.md` (gitignored). Needs F23, the F09 guard and P51 first |
 
 New features get the next F ID. Seed notes are folded into the spec by brainstorming, then deleted here. Done rows move to Features-done.md.
 
@@ -80,3 +82,25 @@ F01 gotchas (moved from Learnings.md):
 - Category profile writes (P41, 2026-11-30, code reading): ExpenseList chip toggle, filter apply/save/delete and Analysis `setActiveCategoryProfile` run in `viewModelScope` with no try/catch, so a failed write would crash. P41 guarded the reads only.
 - Open for the spec: snackbar vs dialog, keep form open on failure with `isSaving`, shared shape across screens, strings via P23 pattern.
 - Sign-out failure (F02 final review 2026-11-26): `signOutUser` now catches and logs, but the confirm dialog stays open with no feedback; `SignOutUseCase` calls `auth.signOut()` before `clearAllTables()`, so a failed clear leaves the user signed out of Firebase with local data still shown. Include in the same write-failure pattern.
+
+### F23 seed notes (Play readiness check 2026-12-05)
+
+- Play policy: apps that let users create an account must offer deletion both in the app and via a web link entered in Play Console; deactivation doesn't count, associated data must be deleted. https://support.google.com/googleplay/android-developer/answer/13327111?hl=en
+- In-app: delete the Firebase user, Firestore `users/{uid}` (expenses, expense_presets, category_filters, budgets), and local Room/DataStore. Firebase `delete()` may need recent sign-in (re-auth flow).
+- Web link: a simple request form is acceptable. Also answer the deletion questions in the Data safety form.
+- Open for the spec: where the entry point lives (no settings screen yet), confirm dialog wording, guest users (nothing to delete remotely), failure handling (ties to F11).
+
+### F24 seed notes (Play readiness check 2026-12-05)
+
+Full checklist with sources: `docs/release/2026-12-05-play-store-readiness.md` (gitignored, owner only).
+- Blockers besides F23: privacy policy URL; Data safety form (Auth email/ID, Firestore expense data, Firebase Analytics, which is a dependency and auto-collects); Financial features declaration ("no financial features"); closed test with at least 12 testers for 14 continuous days (personal accounts created after 2023-11-13); Play App Signing SHA-1/SHA-256 added to Firebase, or Google sign-in fails for store installs.
+- targetSdk 36 meets the 2026 rule; 37 from August 2027.
+- `playstore-build` is stale (last commit 2026-07-28, 215 commits behind master): ship from fresh master or merge master in.
+- Upload `.aab` (`bundleRelease`); back up `app/keystore` + `keystore.properties` (upload key); bump `versionCode` (currently 1) every upload.
+- Release build compiles (R8 on) but has not been run on a device: test sign-in, add/edit/delete, sign-out, Firestore download on the release build.
+- Launcher icon is the Android Studio template (`res/drawable/ic_launcher_foreground.xml`); app name "LazyWallet". Needs an asset/decision from the user.
+- Check Firestore security rules in the Firebase console (no rules file in the repo): only `request.auth.uid == userId` under `users/{userId}`.
+- Crash reporting: add Crashlytics or rely on Play vitals (decide).
+- Store listing: screenshots, 1024x500 feature graphic, 512 icon, descriptions, content rating, target audience, contact email. README is outdated.
+- minSdk 33 excludes Android 12 and older; confirm intended.
+- Backup rules: P01.
