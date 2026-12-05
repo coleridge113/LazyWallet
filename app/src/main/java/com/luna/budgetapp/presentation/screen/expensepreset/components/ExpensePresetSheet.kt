@@ -117,10 +117,21 @@ fun ExpensePresetSheet(
     onSavePreset: (id: Long?, category: Category, name: String, amountPesos: String) -> Unit,
     onLogCustom: (amountPesos: String, name: String, date: LocalDateTime) -> Unit,
     modifier: Modifier = Modifier,
+    visible: Boolean = true,
+    onHidden: () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
+
+    // The caller flips [visible] off when a save clears the form: slide down, then report it.
+    LaunchedEffect(visible) {
+        if (!visible) {
+            sheetState.hide()
+            onHidden()
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -132,12 +143,15 @@ fun ExpensePresetSheet(
         ExpensePresetSheetContent(
             selectedPreset = selectedPreset,
             action = action,
-            isSaving = isSaving,
+            isSaving = isSaving || !visible,
             onClose = {
-                scope.launch { sheetState.hide() }.invokeOnCompletion { onDismissRequest() }
+                scope.launch { sheetState.hide() }.invokeOnCompletion {
+                    if (!sheetState.isVisible) onDismissRequest()
+                }
             },
             onSavePreset = onSavePreset,
-            onLogCustom = onLogCustom
+            onLogCustom = onLogCustom,
+            snackbarHost = snackbarHost
         )
     }
 }
@@ -152,6 +166,7 @@ private fun ExpensePresetSheetContent(
     onSavePreset: (id: Long?, category: Category, name: String, amountPesos: String) -> Unit,
     onLogCustom: (amountPesos: String, name: String, date: LocalDateTime) -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHost: @Composable () -> Unit = {},
     initialDate: LocalDateTime = LocalDateTime.now(),
 ) {
     val prefilled = selectedPreset != null
@@ -248,6 +263,8 @@ private fun ExpensePresetSheetContent(
         ) {
             Text(buttonLabel, style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
         }
+
+        snackbarHost()
     }
 }
 
@@ -319,6 +336,8 @@ private fun AmountHero(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
+                // One node for TalkBack: "Amount" plus the ₱ and the field's own text/edit actions.
+                .semantics(mergeDescendants = true) { contentDescription = amountLabel }
                 .pointerInput(Unit) { detectTapGestures { focusRequester.requestFocus() } }
         ) {
             Text(
@@ -354,7 +373,6 @@ private fun AmountHero(
                         if (it.isFocused && !focused && clearOnFocus) state.clearText()
                         focused = it.isFocused
                     }
-                    .semantics { contentDescription = amountLabel }
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -420,6 +438,7 @@ private fun CategoryChip(
         accent = color,
         interaction = interaction,
         modifier = modifier,
+        interactive = onClick != null,
         startPadding = 6
     ) {
         CategoryIconCircle(category = category, size = 28.dp)
@@ -444,13 +463,14 @@ private fun ChipFrame(
     accent: Color,
     interaction: Modifier,
     modifier: Modifier = Modifier,
+    interactive: Boolean = true,
     startPadding: Int = 12,
     content: @Composable () -> Unit,
 ) {
     val outline = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = modifier
-            .minimumInteractiveComponentSize()
+            .then(if (interactive) Modifier.minimumInteractiveComponentSize() else Modifier)
             .height(40.dp)
             .clip(CircleShape)
             .background(if (selected) accent.copy(alpha = 0.2f) else Color.Transparent)
