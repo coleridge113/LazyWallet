@@ -5,6 +5,7 @@ import com.luna.budgetapp.MutableClock
 import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.domain.model.DateFilter
 import com.luna.budgetapp.domain.repository.FakeBudgetRepository
+import com.luna.budgetapp.domain.usecase.budget.GetBudgetByIdUseCase
 import com.luna.budgetapp.domain.usecase.budget.SaveBudgetFormUseCase
 import com.luna.budgetapp.domain.usecase.budget.SaveBudgetUseCase
 import com.luna.budgetapp.domain.usecase.budget.UpdateBudgetUseCase
@@ -17,7 +18,7 @@ import java.time.LocalDate
 class SaveBudgetFormUseCaseTest {
     private val repo = FakeBudgetRepository()
     private val clock = MutableClock(Instant.parse("2026-03-10T12:00:00Z"))
-    private val useCase = SaveBudgetFormUseCase(SaveBudgetUseCase(repo), UpdateBudgetUseCase(repo), clock)
+    private val useCase = SaveBudgetFormUseCase(SaveBudgetUseCase(repo), UpdateBudgetUseCase(repo), GetBudgetByIdUseCase(repo), clock)
     private val categories = mapOf(Category.FOOD to true, Category.BILLS to false)
 
     @Test
@@ -73,5 +74,19 @@ class SaveBudgetFormUseCaseTest {
         val entry = repo.getBudgetHistory(id).first().single()
         assertThat(entry.startDate).isEqualTo(LocalDate.of(2026, 12, 1))
         assertThat(entry.limit).isEqualTo(1_000_000L)
+    }
+
+    @Test
+    fun `create sets start date to today and update keeps it`() = runTest {
+        useCase(0, "Food", "10", DateFilter.Monthly, categories)
+        val created = repo.getBudgets().first().single()
+        assertThat(created.startDate).isEqualTo(LocalDate.of(2026, 3, 10))
+
+        clock.current = Instant.parse("2026-05-20T12:00:00Z")
+        useCase(created.id, "Food", "20", DateFilter.Monthly, categories)
+
+        val updated = repo.getBudgets().first().single()
+        assertThat(updated.limit).isEqualTo(2000L)
+        assertThat(updated.startDate).isEqualTo(LocalDate.of(2026, 3, 10))
     }
 }

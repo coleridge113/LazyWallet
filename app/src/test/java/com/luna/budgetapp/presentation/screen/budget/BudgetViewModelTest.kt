@@ -42,7 +42,8 @@ class BudgetViewModelTest {
         val budgetUseCases = BudgetUseCases(
             saveBudget = SaveBudgetUseCase(budgetRepo),
             saveBudgetForm = SaveBudgetFormUseCase(
-                SaveBudgetUseCase(budgetRepo), UpdateBudgetUseCase(budgetRepo), clock
+                SaveBudgetUseCase(budgetRepo), UpdateBudgetUseCase(budgetRepo),
+                com.luna.budgetapp.domain.usecase.budget.GetBudgetByIdUseCase(budgetRepo), clock
             ),
             getBudgetById = mockk(),
             updateBudget = UpdateBudgetUseCase(budgetRepo),
