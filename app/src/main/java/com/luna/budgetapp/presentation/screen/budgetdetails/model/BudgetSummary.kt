@@ -44,12 +44,14 @@ fun Long.toWholePeso(): String = "₱%,d".format(this)
 data class BarGeometry(val segments: List<Float>, val tick: Float?, val limitMarker: Float?)
 
 fun barGeometry(limit: Long, spent: Long, spend: List<CategorySpend>, pace: Float?): BarGeometry {
-    val scale = maxOf(limit, spent, 1L).toFloat()
+    // A refund in another category lowers [spent] but not the drawn segments, so scale to whichever is larger.
+    val drawn = spend.sumOf { it.amount }
+    val scale = maxOf(limit, spent, drawn, 1L).toFloat()
     val overspent = spent > limit
     return BarGeometry(
         segments = spend.map { it.amount / scale },
         tick = if (pace != null && !overspent) pace * limit / scale else null,
-        limitMarker = if (overspent) limit / spent.toFloat() else null
+        limitMarker = if (overspent) limit / scale else null
     )
 }
 

@@ -98,4 +98,16 @@ class BudgetSummaryTest {
         )
         assertThat(shown).containsExactly(0, 2)
     }
+
+    @Test
+    fun `a refund in another category never overfills the bar`() {
+        // Food 600, Personal -200: spent is 400 but the drawn Food segment is 600.
+        val g = barGeometry(50000, 40000, listOf(CategorySpend(FOOD, 60000)), 0.5f)
+        assertThat(g.segments.sum()).isAtMost(1f)
+        assertThat(g.limitMarker).isNull()
+        // Overspent with a refund elsewhere: the limit marker sits on the same scale as the segments.
+        val over = barGeometry(50000, 55000, listOf(CategorySpend(FOOD, 75000)), null)
+        assertThat(over.segments.sum()).isAtMost(1f)
+        assertThat(over.limitMarker!!).isWithin(1e-4f).of(50000f / 75000f)
+    }
 }
