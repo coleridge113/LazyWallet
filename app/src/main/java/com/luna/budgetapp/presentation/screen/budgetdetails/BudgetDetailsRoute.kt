@@ -8,6 +8,7 @@ import com.luna.budgetapp.presentation.screen.components.ErrorContent
 import com.luna.budgetapp.presentation.screen.components.ExpenseTable
 import com.luna.budgetapp.presentation.screen.components.ConfirmationDialog
 import com.luna.budgetapp.presentation.screen.expenselist.components.ExpenseForm
+import com.luna.budgetapp.presentation.screen.expensepreset.components.pickedDateAt
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -40,9 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.LocalDateTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,9 +165,7 @@ private fun BudgetDetailsContent(
                                 onEvent(
                                     Event.ConfirmDate(
                                         datePickerState.selectedDateMillis?.let {
-                                            Instant.ofEpochMilli(it)
-                                                .atZone(ZoneId.systemDefault())
-                                                .toLocalDate()
+                                            pickedDateAt(it, LocalDateTime.now()).toLocalDate()
                                         } ?: LocalDate.now()
                                     )
                                 )

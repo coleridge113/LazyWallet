@@ -290,6 +290,26 @@ class AnalysisViewModelTest {
     }
 
     @Test
+    fun `donut select and clear do not re-run the period query`() = runTest {
+        seed(
+            expense(1, 4000, d(26), Category.FOOD),
+            expense(2, 6000, d(26), Category.COMMUTE),
+        )
+        val vm = newViewModel()
+        started(vm)
+        runCurrent()
+        val before = expenseRepo.dateRangeReadCount
+        assertThat(before).isGreaterThan(0)
+        vm.onEvent(Event.ToggleDonutCategory(Category.FOOD))
+        runCurrent()
+        assertThat((vm.uiState.value as UiState.Success).donutState.selected).isEqualTo(Category.FOOD)
+        vm.onEvent(Event.ClearDonutCategory)
+        runCurrent()
+        assertThat((vm.uiState.value as UiState.Success).donutState.selected).isNull()
+        assertThat(expenseRepo.dateRangeReadCount).isEqualTo(before)
+    }
+
+    @Test
     fun `selection kept across period change`() = runTest {
         seed(
             expense(1, 4000, d(26), Category.FOOD),

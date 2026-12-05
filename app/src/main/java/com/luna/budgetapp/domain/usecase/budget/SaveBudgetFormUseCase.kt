@@ -5,6 +5,7 @@ import com.luna.budgetapp.domain.model.Category
 import com.luna.budgetapp.domain.model.DateFilter
 import com.luna.budgetapp.domain.model.periodStart
 import com.luna.budgetapp.domain.utils.parseAmountExpression
+import kotlinx.coroutines.flow.first
 import java.time.Clock
 import java.time.LocalDate
 
@@ -14,6 +15,7 @@ import java.time.LocalDate
 class SaveBudgetFormUseCase(
     private val saveBudget: SaveBudgetUseCase,
     private val updateBudget: UpdateBudgetUseCase,
+    private val getBudgetById: GetBudgetByIdUseCase,
     private val clock: Clock
 ) {
     fun build(
@@ -21,14 +23,15 @@ class SaveBudgetFormUseCase(
         name: String,
         amount: String,
         frequency: DateFilter,
-        categoryMap: Map<Category, Boolean>
+        categoryMap: Map<Category, Boolean>,
+        startDate: LocalDate = LocalDate.now(clock)
     ): Budget = Budget(
         id = id,
         name = name,
         limit = parseAmountExpression(amount),
         frequency = frequency,
         interactors = categoryMap.filter { it.value }.keys.toList(),
-        startDate = LocalDate.now(clock)
+        startDate = startDate
     )
 
     suspend operator fun invoke(
@@ -38,8 +41,13 @@ class SaveBudgetFormUseCase(
         frequency: DateFilter,
         categoryMap: Map<Category, Boolean>
     ) {
-        val budget = build(id, name, amount, frequency, categoryMap)
         val versionStart = frequency.periodStart(LocalDate.now(clock))
-        if (budget.id != 0L) updateBudget(budget, versionStart) else saveBudget(budget, versionStart)
+        if (id != 0L) {
+            // An update keeps the budget's original start date; only create sets it to today.
+            val existing = getBudgetById(id).first()
+            updateBudget(build(id, name, amount, frequency, categoryMap, existing.startDate), versionStart)
+        } else {
+            saveBudget(build(id, name, amount, frequency, categoryMap), versionStart)
+        }
     }
 }

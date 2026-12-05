@@ -39,4 +39,19 @@ class NavRoutingTest {
         assertThat(navOptionForRoute("${prefix}AuthRoute")).isNull()
         assertThat(navOptionForRoute(null)).isNull()
     }
+
+    @Test
+    fun tapIsIgnoredWhileBarIsHidden() {
+        assertThat(shouldNavigateOnSelect(NavOptions.BUDGET, selectedOption = null)).isFalse()
+    }
+
+    @Test
+    fun tapOnCurrentTabIsIgnored() {
+        assertThat(shouldNavigateOnSelect(NavOptions.HOME, selectedOption = NavOptions.HOME)).isFalse()
+    }
+
+    @Test
+    fun tapOnOtherTabNavigates() {
+        assertThat(shouldNavigateOnSelect(NavOptions.LIST, selectedOption = NavOptions.HOME)).isTrue()
+    }
 }

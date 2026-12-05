@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -48,8 +49,14 @@ import java.time.LocalDate
 import java.util.Locale
 
 private val ChartHeight = 160.dp
-/** Fits two 14sp lines plus 4dp top padding, so the row height never depends on a label wrapping. */
-private val LabelHeight = 32.dp
+private val LabelLineHeight = 14.sp
+private val LabelTopPadding = 4.dp
+
+/** Fits two label lines plus top padding at the current font scale, so the row height never depends on a label wrapping. */
+@Composable
+// Convert one line then double it: with Android 14+ non-linear font scaling, (14sp * 2).toDp() is
+// smaller than two rendered 14sp lines, which clipped the second line at 1.3x.
+private fun labelHeight(): Dp = with(LocalDensity.current) { LabelLineHeight.toDp() * 2 } + LabelTopPadding
 
 private fun barsInView(granularity: Granularity): Int = when (granularity) {
     Granularity.DAY -> 7
@@ -69,6 +76,7 @@ fun SpendingHistoryChart(
     val reversed = remember(periods) { periods.asReversed() }
     val listState = rememberLazyListState()
     val locale = LocalConfiguration.current.locales[0]
+    val labelHeight = labelHeight()
 
     LaunchedEffect(granularity, reversed.firstOrNull()?.start) { listState.scrollToItem(0) }
 
@@ -91,7 +99,7 @@ fun SpendingHistoryChart(
             reverseLayout = true,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = ChartHeight + LabelHeight)
+                .heightIn(min = ChartHeight + labelHeight)
                 .drawWithContent {
                     drawContent()
                     if (visibleMax > 0L && visibleAverage > 0.0) {
@@ -118,6 +126,7 @@ fun SpendingHistoryChart(
                     mutedColor = mutedColor,
                     onClick = { onSelect(period.start) },
                     locale = locale,
+                    labelHeight = labelHeight,
                 )
             }
         }
@@ -135,6 +144,7 @@ private fun Bar(
     mutedColor: Color,
     onClick: () -> Unit,
     locale: Locale,
+    labelHeight: Dp,
 ) {
     val label = if (granularity == Granularity.WEEK) {
         cardPeriodLabel(period, granularity, locale)
@@ -174,14 +184,14 @@ private fun Bar(
         Text(
             text = label,
             fontSize = 11.sp,
-            lineHeight = 14.sp,
+            lineHeight = LabelLineHeight,
             maxLines = 2,
             overflow = TextOverflow.Clip,
             textAlign = TextAlign.Center,
             color = if (selected) selectedColor else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
-                .height(LabelHeight)
-                .padding(top = 4.dp),
+                .height(labelHeight)
+                .padding(top = LabelTopPadding),
         )
     }
 }

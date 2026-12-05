@@ -21,6 +21,9 @@ class FakeExpenseRepository : ExpenseRepository {
     /** When true, the date-range / category read flows throw on collection. */
     var shouldThrow = false
 
+    /** Times a date-range read (plain or by categories) was started; lets tests prove a query isn't re-run. */
+    var dateRangeReadCount = 0
+
     /** When true, deleteExpenseById throws. */
     var shouldThrowOnDelete = false
 
@@ -44,6 +47,7 @@ class FakeExpenseRepository : ExpenseRepository {
         start: LocalDateTime,
         end: LocalDateTime
     ): Flow<List<Expense>> {
+        dateRangeReadCount++
         return expensesFlow.throwIfRequested().map { expenses ->
             expenses.filter { it.date in start..end }
         }
@@ -54,6 +58,7 @@ class FakeExpenseRepository : ExpenseRepository {
         start: LocalDateTime,
         end: LocalDateTime
     ): Flow<List<Expense>> {
+        dateRangeReadCount++
         return expensesFlow.throwIfRequested().map { expenses ->
             expenses.filter { it.category.name in categories && it.date in start..end }
         }

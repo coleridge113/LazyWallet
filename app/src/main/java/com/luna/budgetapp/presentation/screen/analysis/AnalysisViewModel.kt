@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luna.budgetapp.domain.model.Category
+import com.luna.budgetapp.domain.model.Expense
 import com.luna.budgetapp.domain.model.Granularity
 import com.luna.budgetapp.domain.model.SpendingHistory
 import com.luna.budgetapp.domain.usecase.ExpenseUseCases
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -117,33 +119,47 @@ class AnalysisViewModel(
         )
     }
 
-    private val _successState = combine(
-        _historyState, _categoryProfileState, _donutCategory
-    ) { historyState, profileState, donutCategory ->
+    /** Query key: the expenses reload only when the selected period or active categories change, not on donut select/clear. */
+    private data class PeriodKey(val start: LocalDate?, val end: LocalDate?, val categories: List<String>)
+
+    private fun HistoryState.periodKey(profileState: CategoryProfileState) =
+        PeriodKey(selected?.start, selected?.end, profileState.activeCategories)
+
+    private val _periodExpenses: Flow<Pair<PeriodKey, List<Expense>>> = combine(
+        _historyState, _categoryProfileState
+    ) { historyState, profileState -> historyState.periodKey(profileState) }
+        .distinctUntilChanged()
+        .flatMapLatest { key ->
+            val expenses = if (key.start == null || key.end == null) {
+                flowOf(emptyList())
+            } else {
+                expenseUseCases.getExpensesByDateRange(
+                    categories = key.categories,
+                    start = key.start.atStartOfDay(),
+                    end = key.end.atTime(LocalTime.MAX)
+                )
+            }
+            expenses.map { key to it }
+        }
+
+    private val _successState: Flow<UiState.Success> = combine(
+        _historyState, _categoryProfileState, _periodExpenses, _donutCategory
+    ) { historyState, profileState, (key, list), donutCategory ->
         // A selection the active profile no longer includes is dropped here, so no emission shows it.
         val effective = donutCategory?.takeIf { it.name in profileState.activeCategories }
         if (donutCategory != null && effective == null) setDonutCategory(null)
-        Triple(historyState, profileState, effective)
-    }.flatMapLatest { (historyState, profileState, donutCategory) ->
-        val selected = historyState.selected
-        val expenses = if (selected == null) {
-            flowOf(emptyList())
+        // While the query for a new period/profile is still loading, skip the stale pairing.
+        if (key != historyState.periodKey(profileState)) {
+            null
         } else {
-            expenseUseCases.getExpensesByDateRange(
-                categories = profileState.activeCategories,
-                start = selected.start.atStartOfDay(),
-                end = selected.end.atTime(LocalTime.MAX)
-            )
-        }
-        expenses.map { list ->
             UiState.Success(
                 historyState = historyState,
                 categoryProfileState = profileState,
-                donutState = buildDonut(list, donutCategory),
-                dayGroups = groupByDay(list, donutCategory)
+                donutState = buildDonut(list, effective),
+                dayGroups = groupByDay(list, effective)
             )
         }
-    }
+    }.filterNotNull()
 
     val uiState: StateFlow<UiState> = _retryTrigger
         .flatMapLatest {
