@@ -2,7 +2,7 @@ package com.luna.budgetapp.presentation.screen.budgetdetails
 
 import androidx.compose.ui.res.stringResource
 import com.luna.budgetapp.R
-import com.luna.budgetapp.presentation.screen.budgetdetails.components.BudgetDetailsCard
+import com.luna.budgetapp.presentation.screen.budgetdetails.components.BudgetSummaryBar
 import com.luna.budgetapp.presentation.screen.budgetdetails.components.MonthYearPickerDialog
 import com.luna.budgetapp.presentation.screen.components.ErrorContent
 import com.luna.budgetapp.presentation.screen.components.ExpenseTable
@@ -139,9 +139,11 @@ private fun BudgetDetailsContent(
         Column(
             modifier = Modifier.padding(8.dp)
         ) {
-            BudgetDetailsCard(
-                budget = budget,
-                spent = expenses.sumOf { it.amount }
+            BudgetSummaryBar(
+                limit = budget.limit,
+                spent = expenses.sumOf { it.amount },
+                categorySpend = state.categorySpend,
+                paceFraction = state.paceFraction
             )
             HorizontalDivider(Modifier.padding(vertical = 24.dp))
             ExpenseTable(

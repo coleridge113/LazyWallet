@@ -94,10 +94,6 @@
     <string name="edit_expense">Edit Expense</string>
     <string name="cd_previous_year">Previous year</string>
     <string name="cd_next_year">Next year</string>
-    <string name="budget_status_remaining">Remaining</string>
-    <string name="budget_status_exceeded">Exceeded</string>
-    <string name="budget_stat_spent">Spent</string>
-    <string name="budget_stat_limit">Limit</string>
     <string name="outlook_no_budgets">No budgets yet</string>
     <string name="outlook_left_this_month">left this month</string>
     <string name="outlook_over_this_month">over this month</string>
@@ -204,4 +200,10 @@
     <string name="preset_sheet_add">Add</string>
     <string name="preset_sheet_add_amount">Add %1$s</string>
     <string name="cd_close">Close</string>
+    <!-- Budget details summary -->
+    <string name="budget_summary_left_of">left of %1$s</string>
+    <string name="budget_summary_over">%1$s over</string>
+    <string name="budget_summary_limit_of">limit %1$s</string>
+    <string name="budget_summary_now">now</string>
+    <string name="budget_summary_limit">limit</string>
 </resources>
