@@ -58,7 +58,7 @@ interface ExpenseRepository {
 
     fun getDailyTotals(categories: List<String>): Flow<List<DailyTotal>>
 
-    fun getAllDailyTotals(): Flow<List<DailyTotal>>
+    fun getAllDailyTotals(start: LocalDateTime, end: LocalDateTime): Flow<List<DailyTotal>>
 
     fun getExpenseSummary(
         categories: List<String>,

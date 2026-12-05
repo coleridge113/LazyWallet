@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.LocalTime
+import java.time.YearMonth
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -54,9 +57,20 @@ class BudgetViewModel(
             }
         }
 
+    /** Daily totals for the month containing today; re-queried when the month rolls over. */
+    private val _monthDailyTotals = _today
+        .map { YearMonth.from(it) }
+        .distinctUntilChanged()
+        .flatMapLatest { month ->
+            expenseUseCases.observeAllDailyTotals(
+                start = month.atDay(1).atStartOfDay(),
+                end = month.atEndOfMonth().atTime(LocalTime.MAX)
+            )
+        }
+
     private val _outlook = combine(
         _budgets,
-        expenseUseCases.observeAllDailyTotals(),
+        _monthDailyTotals,
         _today
     ) { budgets, dailyTotals, today ->
         MonthOutlook.from(

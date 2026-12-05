@@ -155,9 +155,10 @@ class FakeExpenseRepository : ExpenseRepository {
         }
     }
 
-    override fun getAllDailyTotals(): Flow<List<DailyTotal>> {
+    override fun getAllDailyTotals(start: LocalDateTime, end: LocalDateTime): Flow<List<DailyTotal>> {
         return expensesFlow.throwIfRequested().map { expenses ->
             expenses
+                .filter { it.date in start..end }
                 .groupBy { it.date.toLocalDate() }
                 .map { (date, list) -> DailyTotal(date, list.sumOf { it.amount }) }
                 .sortedBy { it.date }
