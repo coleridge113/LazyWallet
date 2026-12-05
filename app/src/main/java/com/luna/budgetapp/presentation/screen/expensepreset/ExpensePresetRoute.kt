@@ -237,13 +237,13 @@ fun ExpensePresetContent(
                                 ExpenseFormAction.ADD ->
                                     onEvent(
                                         Event.ConfirmExpenseFormDialog(
-                                            null, category, type, amount, date
+                                            null, category, type, amount
                                         )
                                     )
                                 ExpenseFormAction.EDIT ->
                                     onEvent(
                                         Event.ConfirmExpenseFormDialog(
-                                            id, category, type, amount, date
+                                            id, category, type, amount
                                         )
                                     )
                                 else ->

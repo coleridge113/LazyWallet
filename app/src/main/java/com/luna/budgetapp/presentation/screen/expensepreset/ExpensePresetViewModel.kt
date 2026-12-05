@@ -149,7 +149,7 @@ class ExpensePresetViewModel(
             is Event.ReorderPresets -> reorderPresets(event.orderedIds)
             is Event.DeleteExpensePreset -> deleteExpensePreset(event.expensePresetId)
             is Event.ConfirmExpenseFormDialog -> saveExpensePreset(
-                event.id, event.category, event.type, event.amount, event.date
+                event.id, event.category, event.type, event.amount
             )
         }
     }
@@ -171,7 +171,7 @@ class ExpensePresetViewModel(
         _dialogState.update { null }
     }
 
-    private fun saveExpensePreset(id: Long?, category: Category, type: String, amount: String, date: LocalDateTime?) {
+    private fun saveExpensePreset(id: Long?, category: Category, type: String, amount: String) {
         val dialog = _dialogState.value
 
         if (dialog !is DialogState.ExpenseForm || dialog.isSaving) return
@@ -181,7 +181,8 @@ class ExpensePresetViewModel(
             amount = parseAmountExpression(amount),
             category = category,
             type = type.ifEmpty { category.getDisplayName() }.trim(),
-            createdAt = date ?: LocalDateTime.now(clock)
+            createdAt = if (id == null) LocalDateTime.now(clock)
+                else dialog.selectedPreset?.createdAt ?: LocalDateTime.now(clock)
         )
 
         viewModelScope.launch {
