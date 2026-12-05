@@ -4,6 +4,9 @@ Finished features, newest first.
 
 | ID | Feature | Done | Spec | Plan | Merge |
 |---|---|---|---|---|---|
+| F22 | Budget details summary bar and day-grouped expenses | 2026-12-05 | [design](../docs/superpowers/specs/2026-12-05-budget-details-bar-design.md) | [plan](../docs/superpowers/plans/2026-12-05-budget-details-bar.md) | PR #25 merged 2026-12-05 (`412e7b6`) |
+| F21 | Preset/custom expense bottom sheet | 2026-12-05 | [design](../docs/superpowers/specs/2026-12-05-preset-sheet-design.md) | [plan](../docs/superpowers/plans/2026-12-05-preset-sheet.md) | PR #21 merged 2026-12-05 (`b6ae427`) |
+| F20 | Floating pill bottom navigation | 2026-12-04 | [design](../docs/superpowers/specs/2026-12-02-floating-nav-design.md) | [plan](../docs/superpowers/plans/2026-12-02-floating-nav.md) | PR #20 merged 2026-12-04 (`06f503a`) |
 | F19 | Budget dialog restyle + budget history (past periods keep their amount and categories) | 2026-12-01 | [design](../docs/superpowers/specs/2026-12-01-budget-dialog-and-history-design.md) | [plan](../docs/superpowers/plans/2026-12-01-budget-dialog-and-history.md) | PR #19 merged 2026-12-01 (`f595899`) |
 | F18 | Edit and delete category profiles | 2026-12-01 | [design](../docs/superpowers/specs/2026-12-01-delete-category-profiles-design.md) | [plan](../docs/superpowers/plans/2026-12-01-delete-category-profiles.md) | PR #18 merged 2026-12-01 (`fd45050`) |
 | F17 | UI rebuild: Analysis screen (donut card + filtered day-grouped list + entry from Expenses) | 2026-12-01 | [design](../docs/superpowers/specs/2026-11-30-analysis-redesign-design.md) | [plan](../docs/superpowers/plans/2026-11-30-analysis-redesign.md) | PR #17 merged 2026-12-01 (`f2046a1`) |
