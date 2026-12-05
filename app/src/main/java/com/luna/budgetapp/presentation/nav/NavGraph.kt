@@ -231,7 +231,7 @@ fun NavGraphSetup(
                     FloatingNavBar(
                         selectedItem = selectedOption ?: lastOption,
                         onSelect = { option ->
-                            if (option == selectedOption) return@FloatingNavBar
+                            if (!shouldNavigateOnSelect(option, selectedOption)) return@FloatingNavBar
 
                             val route = when (option) {
                                 NavOptions.HOME -> Routes.ExpensePresetRoute

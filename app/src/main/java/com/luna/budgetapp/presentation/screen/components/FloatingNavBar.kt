@@ -109,7 +109,11 @@ private fun FloatingNavItem(
         animationSpec = tween(NAV_ANIMATION_MS, easing = FastOutSlowInEasing),
         label = "navPill"
     )
-    val contentColor = if (selected) scheme.onPrimary else scheme.onSurfaceVariant
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
+        animationSpec = tween(NAV_ANIMATION_MS, easing = FastOutSlowInEasing),
+        label = "navContent"
+    )
     val horizontalPadding by animateDpAsState(
         targetValue = if (selected) 16.dp else 12.dp,
         animationSpec = tween(NAV_ANIMATION_MS, easing = FastOutSlowInEasing),
