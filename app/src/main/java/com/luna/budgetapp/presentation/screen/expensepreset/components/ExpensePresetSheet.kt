@@ -8,11 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,6 +62,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
@@ -77,7 +78,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -128,7 +128,6 @@ fun ExpensePresetSheet(
         modifier = modifier,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = colors.primary.copy(alpha = 0.11f).compositeOver(colors.surface),
-        contentWindowInsets = { WindowInsets(0) },
     ) {
         ExpensePresetSheetContent(
             selectedPreset = selectedPreset,
@@ -138,10 +137,7 @@ fun ExpensePresetSheet(
                 scope.launch { sheetState.hide() }.invokeOnCompletion { onDismissRequest() }
             },
             onSavePreset = onSavePreset,
-            onLogCustom = onLogCustom,
-            modifier = Modifier
-                .navigationBarsPadding()
-                .imePadding()
+            onLogCustom = onLogCustom
         )
     }
 }
@@ -191,6 +187,7 @@ private fun ExpensePresetSheetContent(
 
         AmountHero(
             state = amountState,
+            placeholder = selectedPreset?.amount?.plainPesos() ?: "0.00",
             autoFocus = action == ExpenseFormAction.ADD,
             clearOnFocus = prefilled,
             modifier = gutter
@@ -220,6 +217,7 @@ private fun ExpensePresetSheetContent(
         OutlinedTextField(
             state = nameState,
             label = { Text(stringResource(R.string.preset_sheet_name)) },
+            placeholder = selectedPreset?.let { { Text(it.type) } },
             shape = RoundedCornerShape(8.dp),
             lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -289,6 +287,7 @@ private fun SheetHeader(
 @Composable
 private fun AmountHero(
     state: TextFieldState,
+    placeholder: String,
     autoFocus: Boolean,
     clearOnFocus: Boolean,
     modifier: Modifier = Modifier,
@@ -302,55 +301,62 @@ private fun AmountHero(
         if (autoFocus) focusRequester.requestFocus()
     }
 
+    val amountStyle = MaterialTheme.typography.displayMedium.copy(
+        fontWeight = FontWeight.Bold,
+        color = colors.onSurface
+    )
+    // Size the field to its text so the ₱ sits beside the number and the pair stays centred.
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val shownText = state.text.toString().ifEmpty { placeholder }
+    val fieldWidth = with(density) {
+        measurer.measure(shownText, amountStyle, maxLines = 1).size.width.toDp()
+    } + 4.dp
+
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        BasicTextField(
-            state = state,
-            textStyle = MaterialTheme.typography.displayMedium.copy(
-                fontWeight = FontWeight.Bold,
-                color = colors.onSurface,
-                textAlign = TextAlign.Center
-            ),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            inputTransformation = InputTransformation {
-                if (!AmountExpression.matches(asCharSequence())) revertAllChanges()
-            },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            cursorBrush = SolidColor(colors.primary),
-            decorator = { innerTextField ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "₱",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = colors.onSurfaceVariant
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Box(contentAlignment = Alignment.Center) {
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerInput(Unit) { detectTapGestures { focusRequester.requestFocus() } }
+        ) {
+            Text(
+                text = "₱",
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.onSurfaceVariant
+            )
+            Spacer(Modifier.width(4.dp))
+            BasicTextField(
+                state = state,
+                textStyle = amountStyle,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                inputTransformation = InputTransformation {
+                    if (!AmountExpression.matches(asCharSequence())) revertAllChanges()
+                },
+                lineLimits = TextFieldLineLimits.SingleLine,
+                cursorBrush = SolidColor(colors.primary),
+                decorator = { innerTextField ->
+                    Box {
                         if (state.text.isEmpty()) {
                             Text(
-                                text = "0.00",
-                                style = MaterialTheme.typography.displayMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.onSurfaceVariant.copy(alpha = 0.4f)
-                                )
+                                text = placeholder,
+                                style = amountStyle.copy(color = colors.onSurfaceVariant.copy(alpha = 0.4f))
                             )
                         }
                         innerTextField()
                     }
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focusRequester)
-                .onFocusChanged {
-                    if (it.isFocused && !focused && clearOnFocus) state.clearText()
-                    focused = it.isFocused
-                }
-                .semantics { contentDescription = amountLabel }
-        )
+                },
+                modifier = Modifier
+                    .width(fieldWidth)
+                    .focusRequester(focusRequester)
+                    .onFocusChanged {
+                        if (it.isFocused && !focused && clearOnFocus) state.clearText()
+                        focused = it.isFocused
+                    }
+                    .semantics { contentDescription = amountLabel }
+            )
+        }
         Spacer(Modifier.height(4.dp))
         Box(
             modifier = Modifier
