@@ -2,6 +2,7 @@ package com.luna.budgetapp.presentation.screen.budgetdetails
 
 import com.luna.budgetapp.domain.model.Budget
 import com.luna.budgetapp.domain.model.Expense
+import com.luna.budgetapp.presentation.screen.budgetdetails.model.CategorySpend
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
@@ -12,7 +13,11 @@ sealed interface UiState {
     data class Success(
         val budget: Budget,
         val expenses: List<Expense>,
-        val dialog: DialogState? = null
+        val dialog: DialogState? = null,
+        /** Spend per budget category in the viewed period, budget order, positive only. */
+        val categorySpend: List<CategorySpend> = emptyList(),
+        /** How far through the viewed period now is; null when it isn't the current period. */
+        val paceFraction: Float? = null
     ) : UiState
 }
 
