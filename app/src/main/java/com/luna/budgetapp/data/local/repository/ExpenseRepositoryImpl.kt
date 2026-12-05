@@ -197,8 +197,8 @@ class ExpenseRepositoryImpl(
             rows.map { DailyTotal(LocalDate.parse(it.day), it.total) }
         }.flowOn(Dispatchers.IO)
 
-    override fun getAllDailyTotals(): Flow<List<DailyTotal>> =
-        dao.getAllDailyTotals().map { rows ->
+    override fun getAllDailyTotals(start: LocalDateTime, end: LocalDateTime): Flow<List<DailyTotal>> =
+        dao.getAllDailyTotals(start, end).map { rows ->
             rows.map { DailyTotal(LocalDate.parse(it.day), it.total) }
         }.flowOn(Dispatchers.IO)
 

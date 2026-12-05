@@ -141,10 +141,11 @@ interface ExpenseDao {
         SELECT strftime('%Y-%m-%d', date / 1000, 'unixepoch', 'localtime') AS day,
                SUM(amount) AS total
         FROM expenses
+        WHERE date BETWEEN :start AND :end
         GROUP BY day
         ORDER BY day
     """)
-    fun getAllDailyTotals(): Flow<List<DailyTotalProjection>>
+    fun getAllDailyTotals(start: LocalDateTime, end: LocalDateTime): Flow<List<DailyTotalProjection>>
 
     @Query("""
         SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total
